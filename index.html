@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClearScript — My Health</title>
+  <title>ClearScript — My Medications</title>
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     :root {
@@ -39,7 +39,6 @@
     dl,#cards {display:grid; gap:16px; grid-template-columns:minmax(0,1fr)}
     dl {margin:0}
     dd {margin:0; font-weight:650; font-size:1.125rem}
-    #measurements {margin-top:32px}
     .icon {width:44px; height:44px; padding:9px; background:var(--sage); color:var(--deep); border-radius:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
     article:nth-child(n+3) .icon {background:var(--lavender); color:#59458a}
     .reading {font-size:2rem; font-weight:700; letter-spacing:-.035em; color:var(--deep); margin-top:16px}
@@ -56,16 +55,73 @@
       #loading::before {animation:spin 1s linear infinite}
       @keyframes spin {to {transform:rotate(360deg)}}
     }
-    @media(min-width:44rem) {
-      .hero {padding:40px 44% 40px 40px}
-      .scene {width:44%; max-height:none}
-      dl,#cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+    main {padding:16px 0}
+    .wrap {padding:10px 0}
+    .hero {padding:20px}
+    .hero p {font-size:1rem}
+    .scene {display:none}
+    h1 {font-size:1.8rem}
+    h2 {font-size:1.75rem}
+    nav {display:flex; flex-wrap:wrap; justify-content:center; background:white; border-block:1px solid var(--line); position:fixed; bottom:0; width:100%; z-index:2; padding:6px 0 env(safe-area-inset-bottom)}
+    nav a {border:0; padding:6px; font-size:.95rem}
+    html {scroll-padding:16px 0 100px}
+    body:has(nav:not([hidden])) {padding-bottom:100px}
+    .tiles,#med-list,#allergy-list,#condition-list {display:grid; gap:16px; margin-top:16px; grid-template-columns:minmax(0,1fr)}
+    .tiles div,.row,.toolbar {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+    .tiles div {background:white; padding:12px 20px; border:1px solid var(--line); border-radius:16px; font-weight:600}
+    .tiles b {color:var(--deep); padding:6px 14px; background:var(--sage); border-radius:12px}
+    .tiles div:nth-child(2) b,.badge {background:var(--lavender); color:#493877}
+    section {margin-top:32px}
+    .row,.toolbar {justify-content:space-between}
+    .toolbar {margin:16px 0}
+    fieldset {display:flex; border:none; margin:0; padding:4px; gap:4px; background:var(--sage); border-radius:16px; flex-wrap:wrap; min-width:0}
+    fieldset button {background:transparent; border:none; padding:8px 14px}
+    [aria-pressed=true] {background:var(--deep); color:white}
+    input {font:inherit; padding:10px 16px; border-radius:14px; border:1px solid var(--muted); width:min(100%,22rem); min-height:46px; color:var(--ink)}
+    input::placeholder {color:var(--muted)}
+    .badge {border-radius:16px; padding:4px 12px; font-weight:600}
+    .row h3 {margin:0; font-size:1.25rem; color:var(--deep); flex:1 1 12rem}
+    #med-list article {display:flex; flex-direction:column; gap:16px}
+    dt {font-weight:600; color:var(--muted)}
+    dd {font-weight:400; font-size:1rem}
+    details {margin-top:auto; border-top:1px solid var(--line)}
+    summary {cursor:pointer; min-height:48px; padding-top:12px; color:var(--teal); font-weight:700}
+    summary:hover {text-decoration:underline}
+    details p {margin-top:12px}
+    details a {margin-top:12px}
+    #health>h3 {margin-top:24px}
+    .reading {font-size:1.55rem}
+    .reading.missing {font-size:1rem}
+    .number {white-space:nowrap; font-variant-numeric:tabular-nums}
+    [role=status]:not(:empty) {margin:12px 0}
+    @media(max-width:23rem) {
+      nav a {font-size:.875rem}
+      article {padding:16px}
+      .brand p {font-size:.875rem}
+      .brand {gap:6px}
+      .brand svg {width:32px}
+      .brand strong {font-size:1.15rem}
+      #sign-out {padding:6px 10px}
+      .wrap {gap:6px}
     }
-    @media(min-width:72rem) {
-      dl {grid-template-columns:2fr 1.5fr 1fr 1fr}
-      dl div+div {border-left:1px solid var(--line); padding-left:24px}
-      #cards {grid-template-columns:repeat(4,minmax(0,1fr))}
-      article {padding:20px}
+    @media(max-width:19rem) {
+      nav {position:static}
+      .number {font-size:1.1rem}
+    }
+    @media(min-width:44rem) {
+      .hero {padding:20px 36% 20px 28px}
+      .scene {display:block; max-height:100%; width:34%}
+      nav {position:static; gap:32px; padding:4px}
+      nav a {padding:8px 20px; font-size:1rem}
+      body:has(nav:not([hidden])) {padding-bottom:0}
+      .tiles,#cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+      #med-list,#allergy-list,#condition-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+      #cards article {padding:16px}
+    }
+    @media(min-width:60rem) {
+      .tiles b {font-size:1.4rem}
+      #med-list dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+      #med-list dl div:first-child {grid-column:1/-1}
     }
   </style>
 </head>
@@ -85,10 +141,19 @@
       <a href="./" id="sign-out" hidden>Sign out</a>
     </div>
   </header>
+  <nav aria-label="My record" hidden>
+    <a href="#medications">Medications</a>
+    <a href="#allergies">Allergies</a>
+    <a href="#health">Health</a>
+  </nav>
   <main>
     <div class="hero">
-      <h1 id="greeting">My Health</h1>
-      <p>Your health information, made easier to understand.</p>
+      <h1 id="greeting">My medications</h1>
+      <p id="intro">Understand your medications and know what to ask your care team.</p>
+      <div id="profile" hidden>
+        <p><b id="name"></b> · Gender <span id="gender"></span></p>
+        <p>Date of birth <span id="birth"></span> · Age <span id="age"></span></p>
+      </div>
       <div class="actions" id="signed-out" hidden>
         <a class="primary" href="./launch.html">Sign in</a>
         <a href="./health.html">Health check</a>
@@ -110,27 +175,44 @@
       </svg>
     </div>
     <p id="auth-error" role="alert"></p>
-    <section id="profile" class="panel" aria-label="My profile" hidden>
-      <dl>
-        <div><dt>Full name</dt><dd id="name"></dd></div>
-        <div><dt>Date of birth</dt><dd id="birth"></dd></div>
-        <div><dt>Age</dt><dd id="age"></dd></div>
-        <div><dt>Gender</dt><dd id="gender"></dd></div>
-      </dl>
-    </section>
     <p id="loading" role="status">We’re retrieving your health information.</p>
-    <section id="measurements" hidden>
-      <h2>My Health Measurements</h2>
-      <p>Review your most recently recorded health measurements.</p>
-      <div role="status" aria-atomic="true">
-        <div class="panel" id="notice" hidden>
-          <h3 id="message"></h3>
-          <p id="support"></p>
-          <button class="primary actions" id="retry">Try again</button>
-        </div>
+    <div id="dashboard" hidden>
+      <div id="Patient" role="status"></div>
+      <div class="tiles">
+        <div><b id="MedicationRequest-count">Loading</b>Current medications</div>
+        <div><b id="AllergyIntolerance-count">Loading</b>Allergies</div>
+        <div><b id="Condition-count">Loading</b>Health conditions</div>
       </div>
-      <div id="cards"></div>
-    </section>
+      <section id="medications" tabindex="-1">
+        <h2>My medications</h2>
+        <p>Review your prescriptions and prepare questions for your care team.</p>
+        <div class="toolbar">
+          <fieldset aria-label="Filter prescriptions" disabled>
+            <button aria-pressed="true">Current</button>
+            <button aria-pressed="false">Past</button>
+            <button aria-pressed="false">All</button>
+          </fieldset>
+          <input id="search" type="search" aria-label="Search medications by name" placeholder="Search medications by name" disabled>
+        </div>
+        <div id="MedicationRequest" role="status"></div>
+        <div id="med-list"></div>
+      </section>
+      <section id="allergies" tabindex="-1">
+        <h2>My allergies</h2>
+        <p>Confirm this list with your care team, including any missing allergies or reactions.</p>
+        <div id="AllergyIntolerance" role="status"></div>
+        <div id="allergy-list"></div>
+      </section>
+      <section id="health" tabindex="-1">
+        <h2>Health background</h2>
+        <h3>Conditions</h3>
+        <div id="Condition" role="status"></div>
+        <div id="condition-list"></div>
+        <h3>Latest readings</h3>
+        <div id="Observation" role="status"></div>
+        <div id="cards"></div>
+      </section>
+    </div>
     <aside>
       <h2>Understanding your health</h2>
       <p>Your health measurements can help you have more informed conversations with your healthcare team. Ask your healthcare provider if you have questions about your results.</p>
@@ -140,8 +222,6 @@
   <script>
     const panel = "85354-9", systolic = "8480-6", diastolic = "8462-4";
     const metrics = [
-      ["8302-2", "Height", "Your most recently recorded height.",
-        "M4 3h8v18H4z M8 7h4 M9 12h3 M8 17h4 M18 3v18 M15 6l3-3 3 3 M15 18l3 3 3-3"],
       [panel, "Blood pressure", "Measures the pressure of blood against your artery walls.",
         "M3 11C0 4 8 1 12 6C16 1 24 4 21 11L12 21 5 14 M2 12h6l2-4 3 8 2-4h7"],
       ["2085-9", "HDL cholesterol", "Often called good cholesterol, HDL helps carry cholesterol back to the liver.",
@@ -149,8 +229,7 @@
       ["13457-7", "LDL cholesterol", "Often called bad cholesterol, LDL can contribute to cholesterol buildup in your arteries.",
         "M12 2C9 7 4 11 4 14a8 8 0 0 0 16 0c0-3-5-7-8-12Z M9 13h.5 M14 12h.5 M12 17h.5"]
     ];
-    const missing = "Not recorded";
-    const loading = "We’re retrieving your health information.";
+    const missing = "Not recorded in your health record";
 
     // Find a dashboard control by its HTML identifier.
     function byId(id) { return document.getElementById(id); }
@@ -200,7 +279,7 @@
         ? dateLabel(birth) : missing;
       byId("age").textContent = age(birth);
       byId("gender").textContent = clean(patient.gender) || missing;
-      byId("profile").hidden = byId("measurements").hidden = false;
+      byId("profile").hidden = false;
     }
 
     // Match LOINC codes in Observation.code or a blood pressure component.
@@ -225,11 +304,11 @@
       return date ? Date.parse(date) : -Infinity;
     }
 
-    // Read valueQuantity without rounding, assuming units or dropping a zero.
-    function quantity(item) {
+    // Round only for display. Keep comparators, zero values and recorded units.
+    function quantity(item, digits = 1) {
       const q = item?.valueQuantity;
       if (!Number.isFinite(q?.value)) return null;
-      return {value:clean(q.comparator) + q.value, unit:clean(q.unit) || clean(q.code)};
+      return {value:clean(q.comparator) + q.value.toLocaleString("en-US", {maximumFractionDigits:digits, useGrouping:false}), unit:clean(q.unit) || clean(q.code)};
     }
 
     // Show one panel or two readings taken together. Never infer time from report dates.
@@ -251,7 +330,7 @@
             other.encounter?.reference === row.encounter?.reference);
           if (!bottom) continue;
         } else continue;
-        const a = quantity(top), b = quantity(bottom);
+        const a = quantity(top, 0), b = quantity(bottom, 0);
         const reading = a && b && a.unit === b.unit
           ? {value:a.value + "/" + b.value, unit:a.unit} : null;
         if (reading) return {reading, date:timestamp(row)};
@@ -270,19 +349,13 @@
         card.innerHTML = '<h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' +
           path + '"/></svg>' + title + '</h3><div class="reading"></div><p></p>';
         const value = card.querySelector(".reading");
-        value.textContent = reading?.value ?? missing;
-        if (reading?.unit) {
-          const unit = document.createElement("span");
-          unit.className = "unit";
-          unit.textContent = " " + reading.unit;
-          value.append(unit);
-        }
-        card.querySelector("p").textContent = date ? dateLabel(date) : "";
-        if (!reading) {
+        if (reading) {
+          value.append(node("span", reading.value, "number"), node("span", " " + (reading.unit || missing), "unit"));
+          card.querySelector("p").textContent = date ? dateLabel(date) : "Date · " + missing;
+        } else {
           value.classList.add("missing");
-          const note = document.createElement("p");
-          note.textContent = "This measurement is not available in your current health record.";
-          card.append(note);
+          value.textContent = missing;
+          if (date) card.querySelector("p").textContent = dateLabel(date);
         }
         const detail = document.createElement("p");
         detail.className = "detail";
@@ -292,54 +365,268 @@
       }
     }
 
-    // Explain an empty search or let the patient retry after a failed read.
-    function notice(failed) {
-      byId("message").textContent = failed ? "We couldn’t load your health measurements."
-        : "No health measurements available yet.";
-      byId("support").textContent = failed ? "Your patient information is still available. Please try again."
-        : "This sandbox patient does not have any matching observations in their health record.";
-      byId("retry").hidden = !failed;
-      byId("notice").hidden = false;
+    // Create text-only elements so record content is never parsed as markup.
+    function node(tag, text, style) {
+      const el = document.createElement(tag);
+      if (text != null) el.textContent = text;
+      if (style) el.className = style;
+      return el;
     }
 
-    // Search all pages for this patient's six codes. Newest dates win, with panels first on ties.
-    async function loadMeasurements(client) {
-      byId("notice").hidden = true;
-      byId("loading").textContent = loading;
-      byId("cards").replaceChildren();
+    // Use the recorded description before trying a coding display.
+    function label(concept) {
+      return clean(concept?.text) || list(concept?.coding).map(c => clean(c?.display)).find(Boolean) || "";
+    }
+
+    // Make coded statuses readable without inferring an unrecorded status.
+    function statusText(value) {
+      const text = clean(value).replaceAll("-", " ");
+      return text ? text[0].toUpperCase() + text.slice(1) : missing;
+    }
+
+    function clinicalStatus(row) {
+      return label(row.clinicalStatus) || statusText(row.clinicalStatus?.coding?.[0]?.code);
+    }
+
+    // Omit disputed and erroneous records from both lists and counts.
+    function included(row) {
+      return row.status !== "entered-in-error" &&
+        !list(row.verificationStatus?.coding).some(c => ["entered-in-error","refuted"].includes(c?.code));
+    }
+
+    // Resolve only resources embedded in this prescription.
+    function contained(rx, ref, type) {
+      if (!ref?.startsWith("#")) return;
+      return list(rx.contained).find(r => r?.resourceType === type && r.id === ref.slice(1));
+    }
+
+    function medicine(rx) {
+      const ref = rx.medicationReference;
+      const code = rx.medicationCodeableConcept || contained(rx, clean(ref?.reference), "Medication")?.code;
+      const name = label(rx.medicationCodeableConcept) || clean(ref?.display) || label(code) || missing;
+      const rxnorm = list(code?.coding).find(c =>
+        ["http://www.nlm.nih.gov/research/umls/rxnorm","urn:oid:2.16.840.1.113883.6.88"].includes(c?.system)
+        && /^\d+$/.test(c.code));
+      return {name, rxnorm:rxnorm?.code};
+    }
+
+    // Use written directions first. Keep structured timing separate from any dose.
+    function directions(dose) {
+      const written = [clean(dose?.text),clean(dose?.patientInstruction)].filter(Boolean);
+      if (written.length) return [...new Set(written)].join(" ");
+      const timing = dose?.timing;
+      const repeat = timing?.repeat || {};
+      const parts = [label(timing?.code)];
+      const units = {s:"second",min:"minute",h:"hour",d:"day",wk:"week",mo:"month",a:"year"};
+      const unit = units[repeat.periodUnit];
+      if (repeat.frequency && repeat.period && unit) {
+        const times = repeat.frequency + (repeat.frequencyMax ? "–" + repeat.frequencyMax : "");
+        const span = repeat.period + (repeat.periodMax ? "–" + repeat.periodMax : "");
+        parts.push(times + (times === "1" ? " time" : " times") + " every " + span + " " + unit + (span === "1" ? "" : "s"));
+      }
+      for (const key of ["dayOfWeek","timeOfDay"]) parts.push(list(repeat[key]).join(", "));
+      parts.push(list(timing?.event).join(", "));
+      if (dose?.asNeededBoolean) parts.push("As needed");
+      return parts.filter(Boolean).join(" · ") || missing;
+    }
+
+    let prescriptions = [], conditions = new Map(), conditionState = "loading";
+    let filter = "Current";
+    const purposeFields = new Map();
+
+    // Use explicit reasons only. A condition from elsewhere in the chart is insufficient.
+    function purpose(rx) {
+      const reasons = list(rx.reasonCode).map(label).filter(Boolean);
+      if (reasons.length) return reasons.join(", ");
+      const names = [];
+      for (const reference of list(rx.reasonReference)) {
+        const ref = clean(reference?.reference);
+        const local = contained(rx, ref, "Condition");
+        if (local && included(local)) names.push(label(local.code));
+        const match = ref.match(/(?:^|\/)Condition\/([^/]+)(?:\/_history\/[^/]+)?$/);
+        if (!match) continue;
+        if (conditionState === "loading") names.push("Checking linked conditions…");
+        else if (conditionState === "failed") names.push("Couldn’t load the linked condition. Try again under Health background.");
+        else names.push(conditions.get(match[1]));
+      }
+      return names.filter(Boolean).join(", ") || missing;
+    }
+
+    // Display a labeled field and return it for later updates.
+    function field(dl, title, value) {
+      const pair = node("div"), dd = node("dd", value || missing);
+      pair.append(node("dt", title), dd);
+      dl.append(pair);
+      return dd;
+    }
+
+    function card(title, status) {
+      const article = node("article"), row = node("div", null, "row");
+      row.append(node("h3", title || missing), node("span", status, "badge"));
+      article.append(row);
+      return article;
+    }
+
+    // Send only the RxNorm code to MedlinePlus, and only on link activation.
+    function medicationCard(rx, info) {
+      const article = card(info.name, statusText(rx.status));
+      const dl = node("dl");
+      field(dl, "How to take it", list(rx.dosageInstruction).map(directions).join(" • "));
+      purposeFields.set(rx, field(dl, "What it’s for", purpose(rx)));
+      field(dl, "Prescribed", dateLabel(clean(rx.authoredOn)));
+      field(dl, "Prescribed by", clean(rx.requester?.display));
+      const details = node("details");
+      details.append(node("summary", "Understand this medication"));
+      if (info.rxnorm) {
+        const link = node("a", "Learn more on MedlinePlus");
+        link.href = "https://connect.medlineplus.gov/application?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.c=" +
+          info.rxnorm + "&informationRecipient.languageCode.c=en";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.referrerPolicy = "no-referrer";
+        details.append(link);
+      }
+      const questions = node("ul");
+      for (const question of ["What is this for?", "When should I take it?", "What side effects should I watch for?"]) {
+        questions.append(node("li", question));
+      }
+      details.append(node("p", "Ask your care team"), questions);
+      article.append(dl, details);
+      return article;
+    }
+
+    // Search only the selected group. Keep other statuses visible under All.
+    function showMedications() {
+      const target = byId("med-list");
+      target.replaceChildren();
+      purposeFields.clear();
+      const query = byId("search").value.trim().toLowerCase();
+      for (const rx of prescriptions) {
+        if (filter === "Current" && rx.status !== "active") continue;
+        if (filter === "Past" && !["completed","stopped"].includes(rx.status)) continue;
+        const info = medicine(rx);
+        if (info.name.toLowerCase().includes(query)) target.append(medicationCard(rx, info));
+      }
+      byId("MedicationRequest").textContent = target.childElementCount
+        ? target.childElementCount + (target.childElementCount === 1 ? " prescription" : " prescriptions")
+        : !prescriptions.length ? "No prescriptions recorded in your health record."
+        : query ? "No matches in this view. Try another name or select All."
+        : "No " + filter.toLowerCase() + " prescriptions recorded. Select All to see other statuses.";
+    }
+
+    byId("search").oninput = showMedications;
+    for (const button of document.querySelectorAll("fieldset button")) {
+      button.onclick = () => {
+        filter = button.textContent;
+        for (const option of button.parentElement.children) option.setAttribute("aria-pressed", String(option === button));
+        showMedications();
+      };
+    }
+
+    // Update linked purposes without closing an expanded card or interrupting search.
+    function updateConditions(state, rows = []) {
+      conditions = new Map(rows.map(row => [row.id, label(row.code)]));
+      conditionState = state;
+      for (const [rx, dd] of purposeFields) dd.textContent = purpose(rx);
+    }
+
+    const codes = [...metrics.map(metric => metric[0]), systolic, diastolic];
+    const sections = {
+      Patient:"your profile", MedicationRequest:"your medications", AllergyIntolerance:"your allergies",
+      Condition:"your conditions", Observation:"your readings"
+    };
+
+    // Fetch every page for this patient. Never treat a failed search as an empty list.
+    async function search(client, type) {
+      const id = client.patient.id;
+      const query = new URLSearchParams({patient:id});
+      if (type === "Observation") query.set("code", codes.map(code => "http://loinc.org|" + code).join(","));
+      const results = await client.request(type + "?" + query, {flat:true, pageLimit:0});
+      if (!Array.isArray(results) || results.some(r => r?.resourceType === "OperationOutcome" &&
+        list(r.issue).some(i => ["error","fatal"].includes(i?.severity)))) throw new Error();
+      return results.filter(row => {
+        if (row?.resourceType !== type || !included(row)) return false;
+        const ref = (row.subject || row.patient)?.reference;
+        if (ref && ref.split("/").slice(-2).join("/") !== "Patient/" + id) return false;
+        return type !== "Observation" || (row.status !== "cancelled" && codes.some(code => matches(row, code)));
+      });
+    }
+
+    // Present allergy manifestations and clinical status, or condition names and status.
+    function showBackground(type, rows) {
+      const allergy = type === "AllergyIntolerance";
+      const target = byId(allergy ? "allergy-list" : "condition-list");
+      target.replaceChildren();
+      for (const row of rows) {
+        const reactions = list(row.reaction);
+        const substance = reactions.map(r => label(r?.substance)).filter(Boolean).join(", ");
+        const article = card(label(row.code) || substance, clinicalStatus(row));
+        if (allergy) {
+          const symptoms = reactions.flatMap(r => list(r?.manifestation).map(label).filter(Boolean).join(", ") || clean(r?.description));
+          const dl = node("dl");
+          field(dl, "Reaction", symptoms.filter(Boolean).join("; "));
+          article.append(dl);
+        }
+        target.append(article);
+      }
+      if (!allergy) updateConditions("ready", rows);
+      if (!rows.length) byId(type).textContent = allergy ? "No allergies recorded in your health record." : "No conditions recorded in your health record.";
+    }
+
+    // Each section owns its loading, error and retry state, including the profile.
+    async function loadSection(client, type) {
+      if (type === "MedicationRequest") {
+        document.querySelector("fieldset").disabled = byId("search").disabled = true;
+        byId("med-list").replaceChildren();
+        purposeFields.clear();
+      }
+      const message = byId(type), count = byId(type + "-count");
+      message.textContent = "Loading " + sections[type] + "…";
+      if (count) count.textContent = "Loading";
+      if (type === "Condition") updateConditions("loading");
       try {
-        const codes = [...metrics.map(metric => metric[0]), systolic, diastolic];
-        const id = client.patient.id;
-        if (!id) throw new Error();
-        const query = new URLSearchParams({
-          patient:id, code:codes.map(code => "http://loinc.org|" + code).join(",")
-        });
-        const results = await client.request("Observation?" + query, {flat:true, pageLimit:0});
-        const rows = results.filter(row => row?.resourceType === "Observation" &&
-          (!row.subject?.reference || row.subject.reference.split("/").slice(-2).join("/") === "Patient/" + id) &&
-          !["cancelled","entered-in-error"].includes(row.status) &&
-          codes.some(code => matches(row, code)));
-        rows.sort((a,b) => rank(b) - rank(a)
-          || Number(matches(b,panel)) - Number(matches(a,panel)));
-        if (rows.length) showCards(rows);
-        else notice(false);
+        if (type === "Patient") {
+          showProfile(await client.patient.read());
+          message.replaceChildren();
+          return;
+        }
+        const rows = await search(client, type);
+        message.replaceChildren();
+        if (type === "MedicationRequest") {
+          prescriptions = rows;
+          showMedications();
+          document.querySelector("fieldset").disabled = byId("search").disabled = false;
+          count.textContent = rows.filter(rx => rx.status === "active").length;
+        } else if (type === "Observation") {
+          rows.sort((a,b) => rank(b) - rank(a) || Number(matches(b,panel)) - Number(matches(a,panel)));
+          if (rows.length) showCards(rows);
+          else message.textContent = "No matching health measurements recorded.";
+        } else {
+          showBackground(type, rows);
+          count.textContent = rows.length;
+        }
       } catch {
-        notice(true);
-      } finally {
-        byId("loading").textContent = "";
+        if (count) count.textContent = "Unavailable";
+        if (type === "Condition") updateConditions("failed");
+        const retry = node("button", "Try again");
+        retry.setAttribute("aria-label", "Try again to load " + sections[type]);
+        retry.onclick = () => loadSection(client, type);
+        message.replaceChildren(node("p", "We couldn’t load " + sections[type] + "."), retry);
       }
     }
 
-    // Restore the SMART session and show Patient details before requesting observations.
+    // Restore SMART authorization before starting independent patient-scoped reads.
     async function start() {
       const params = new URLSearchParams(location.search);
       let client;
       try {
         client = await FHIR.oauth2.ready();
-        byId("sign-out").hidden = false;
-        showProfile(await client.patient.read());
-        byId("retry").onclick = () => loadMeasurements(client);
-        await loadMeasurements(client);
+        if (!client.patient.id) throw new Error();
+        byId("intro").hidden = true;
+        byId("greeting").textContent = "Hello!";
+        byId("loading").textContent = "";
+        byId("sign-out").hidden = byId("dashboard").hidden = document.querySelector("nav").hidden = false;
+        for (const type of Object.keys(sections)) loadSection(client, type);
       } catch {
         byId("loading").textContent = "";
         byId("signed-out").hidden = false;
