@@ -3,321 +3,359 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <title>ClearScript — My Health</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    :root {
+      --teal:#176B68; --deep:#104F4D; --sage:#DDEDE5; --lavender:#E8E3F5;
+      --page:#F7F9F8; --card:#fff; --ink:#172B2A; --muted:#526463; --line:#DCE5E1;
+    }
+    * {box-sizing:border-box}
+    [hidden] {display:none!important}
+    body {margin:0; background:var(--page); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; overflow-wrap:anywhere}
+    header {background:white; border-bottom:1px solid var(--line)}
+    .wrap,main,footer {width:min(92%,72rem); margin:auto}
+    .wrap,.brand,.actions,h3 {display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+    .wrap {justify-content:space-between; padding:16px 0}
+    .brand {gap:12px; color:var(--deep)}
+    strong {font-size:1.5rem; letter-spacing:-.04em; line-height:1.2}
+    p,dt,footer {color:var(--muted); margin:0}
+    a,button {display:inline-flex; align-items:center; min-height:46px; padding:8px 20px; border:1px solid var(--teal);
+      border-radius:14px; color:var(--deep); background:white; font:inherit; font-weight:600; text-decoration:none; cursor:pointer}
+    .primary,a:hover,button:hover {background:var(--teal); color:white}
+    .primary:hover,a:active,button:active {background:var(--deep)}
+    :focus-visible {outline:3px solid #62399a; outline-offset:4px}
+    main {padding:32px 0}
+    .hero {position:relative; overflow:hidden; background:var(--sage); padding:32px 24px 112px; border-radius:24px; color:var(--deep)}
+    .hero p {color:var(--deep); font-size:1.125rem}
+    .scene {position:absolute; bottom:0; right:0; width:min(100%,31rem); max-height:106px}
+    h1,h2,h3 {line-height:1.25; margin:0 0 8px; letter-spacing:-.03em}
+    h1 {font-size:clamp(2rem,4vw,2.75rem)}
+    h2 {font-size:1.55rem}
+    h3 {font-size:1.125rem; gap:12px}
+    .actions {margin-top:24px}
+    .panel,article {background:var(--card); border:1px solid var(--line); padding:24px; border-radius:20px; box-shadow:0 4px 12px #104f4d05}
+    .panel,#cards,aside {margin-top:16px}
+    dl,#cards {display:grid; gap:16px; grid-template-columns:minmax(0,1fr)}
+    dl {margin:0}
+    dd {margin:0; font-weight:650; font-size:1.125rem}
+    #measurements {margin-top:32px}
+    .icon {width:44px; height:44px; padding:9px; background:var(--sage); color:var(--deep); border-radius:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+    article:nth-child(n+3) .icon {background:var(--lavender); color:#59458a}
+    .reading {font-size:2rem; font-weight:700; letter-spacing:-.035em; color:var(--deep); margin-top:16px}
+    .missing {font-size:1.3rem}
+    .unit {font-size:1rem; letter-spacing:0; font-weight:500}
+    .detail {border-top:1px solid var(--line); padding-top:16px; margin-top:16px}
+    aside {padding:24px; background:#efecf8; border-radius:20px}
+    aside h2 {font-size:1.25rem}
+    footer {border-top:1px solid var(--line); padding:24px 0}
+    #loading:not(:empty) {margin-top:16px}
+    #loading:not(:empty)::before {content:""; display:inline-block; vertical-align:middle; margin-right:12px; width:16px; height:16px; border:3px solid var(--sage); border-top-color:var(--teal); border-radius:50%}
+    @media(prefers-reduced-motion:no-preference) {
+      a,button {transition:background .15s,color .15s}
+      #loading::before {animation:spin 1s linear infinite}
+      @keyframes spin {to {transform:rotate(360deg)}}
+    }
+    @media(min-width:44rem) {
+      .hero {padding:40px 44% 40px 40px}
+      .scene {width:44%; max-height:none}
+      dl,#cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(min-width:72rem) {
+      dl {grid-template-columns:2fr 1.5fr 1fr 1fr}
+      dl div+div {border-left:1px solid var(--line); padding-left:24px}
+      #cards {grid-template-columns:repeat(4,minmax(0,1fr))}
+      article {padding:20px}
+    }
   </style>
 </head>
 <body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="16" fill="#176B68"/>
+          <g transform="rotate(42 24 24)">
+            <rect x="16" y="8" width="16" height="32" rx="8" stroke="white" stroke-width="3" fill="none"/>
+            <path d="M16 24h16v8a8 8 0 0 1-16 0z" fill="white"/>
+          </g>
+        </svg>
+        <div><strong>ClearScript</strong><p>Clarity in Every Dose.</p></div>
+      </div>
+      <a href="./" id="sign-out" hidden>Sign out</a>
+    </div>
+  </header>
   <main>
-    <h1>My summary</h1>
-
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+    <div class="hero">
+      <h1 id="greeting">My Health</h1>
+      <p>Your health information, made easier to understand.</p>
+      <div class="actions" id="signed-out" hidden>
+        <a class="primary" href="./launch.html">Sign in</a>
+        <a href="./health.html">Health check</a>
+      </div>
+      <svg class="scene" viewBox="0 0 500 172" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+        <circle cx="330" cy="86" r="55" fill="#fff1c8"/>
+        <path d="M85 172Q183 46 306 108T500 80V172" fill="#b2d7c2"/>
+        <path d="M142 172Q251 152 360 99T500 56V172" fill="#73b6a4"/>
+        <path d="M0 172Q110 99 240 137T500 126V172" fill="#43958a"/>
+        <path d="M245 172Q380 161 500 98V172" fill="#176b68"/>
+        <g fill="none" stroke="#176b68" stroke-width="3" stroke-linecap="round">
+          <path d="M174 49q11 0 15 9q4-9 15-9M214 30q8 0 12 6q4-6 12-6"/>
+        </g>
+        <g fill="#104f4d">
+          <path id="pine" d="M415 134v-14h-21l13-24h-9l13-23h-8l14-32 15 32h-8l13 23h-9l13 24h-21v14z"/>
+          <use href="#pine" transform="translate(148 40) scale(.65)"/>
+          <use href="#pine" transform="translate(-57 -35) scale(1.25)"/>
+        </g>
+      </svg>
+    </div>
+    <p id="auth-error" role="alert"></p>
+    <section id="profile" class="panel" aria-label="My profile" hidden>
+      <dl>
+        <div><dt>Full name</dt><dd id="name"></dd></div>
+        <div><dt>Date of birth</dt><dd id="birth"></dd></div>
+        <div><dt>Age</dt><dd id="age"></dd></div>
+        <div><dt>Gender</dt><dd id="gender"></dd></div>
+      </dl>
     </section>
-
-    <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
-
-      <p><a href="./" id="sign-out">Sign out</a></p>
+    <p id="loading" role="status">We’re retrieving your health information.</p>
+    <section id="measurements" hidden>
+      <h2>My Health Measurements</h2>
+      <p>Review your most recently recorded health measurements.</p>
+      <div role="status" aria-atomic="true">
+        <div class="panel" id="notice" hidden>
+          <h3 id="message"></h3>
+          <p id="support"></p>
+          <button class="primary actions" id="retry">Try again</button>
+        </div>
+      </div>
+      <div id="cards"></div>
     </section>
-
-    <p id="error" class="error" hidden></p>
+    <aside>
+      <h2>Understanding your health</h2>
+      <p>Your health measurements can help you have more informed conversations with your healthcare team. Ask your healthcare provider if you have questions about your results.</p>
+    </aside>
   </main>
+  <footer><b>ClearScript</b> is intended for educational purposes. This information does not replace professional medical advice.</footer>
   <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
+    const panel = "85354-9", systolic = "8480-6", diastolic = "8462-4";
+    const metrics = [
+      ["8302-2", "Height", "Your most recently recorded height.",
+        "M4 3h8v18H4z M8 7h4 M9 12h3 M8 17h4 M18 3v18 M15 6l3-3 3 3 M15 18l3 3 3-3"],
+      [panel, "Blood pressure", "Measures the pressure of blood against your artery walls.",
+        "M3 11C0 4 8 1 12 6C16 1 24 4 21 11L12 21 5 14 M2 12h6l2-4 3 8 2-4h7"],
+      ["2085-9", "HDL cholesterol", "Often called good cholesterol, HDL helps carry cholesterol back to the liver.",
+        "M12 2C9 7 4 11 4 14a8 8 0 0 0 16 0c0-3-5-7-8-12Z M8 14a4 4 0 0 0 4 4"],
+      ["13457-7", "LDL cholesterol", "Often called bad cholesterol, LDL can contribute to cholesterol buildup in your arteries.",
+        "M12 2C9 7 4 11 4 14a8 8 0 0 0 16 0c0-3-5-7-8-12Z M9 13h.5 M14 12h.5 M12 17h.5"]
+    ];
+    const missing = "Not recorded";
+    const loading = "We’re retrieving your health information.";
 
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
+    // Find a dashboard control by its HTML identifier.
+    function byId(id) { return document.getElementById(id); }
+
+    // Treat missing FHIR lists as empty so optional fields cannot break the page.
+    function list(value) { return Array.isArray(value) ? value : []; }
+
+    // Ignore absent or malformed text fields when building labels.
+    function clean(value) { return typeof value === "string" ? value.trim() : ""; }
+
+    // Validate calendar dates before displaying a birth date or measurement date.
+    function validDay(day) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
+      const date = new Date(day);
+      return Number.isFinite(+date) && date.toISOString().startsWith(day);
+    }
+
+    // Keep the calendar day in the record, even when the browser uses another time zone.
+    function dateLabel(value) {
+      const day = value.slice(0,10);
+      if (!validDay(day)) return value;
+      return new Date(day).toLocaleDateString("en-US", {
+        month:"short", day:"numeric", year:"numeric", timeZone:"UTC"
       });
+    }
 
-    document.getElementById("sign-out").addEventListener("click", function (event) {
+    // Calculate completed years only for a full, valid Patient.birthDate.
+    function age(birth) {
+      if (!validDay(birth)) return missing;
+      const now = new Date();
+      const [year, month, day] = birth.split("-").map(Number);
+      const beforeBirthday = (now.getMonth()+1)*100 + now.getDate() < month*100 + day;
+      const years = now.getFullYear() - year - Number(beforeBirthday);
+      return years >= 0 ? years : missing;
+    }
+
+    // Prefer an official Patient.name and use given names only when supplied.
+    function showProfile(patient) {
+      const names = list(patient.name).filter(Boolean);
+      const name = names.find(n => n.use === "official") || names[0] || {};
+      const given = list(name.given).map(clean).filter(Boolean);
+      const full = clean(name.text) || [...given, clean(name.family)].join(" ").trim();
+      const birth = clean(patient.birthDate);
+      byId("greeting").textContent = given.length ? "Hello, " + given[0] + "!" : "Hello!";
+      byId("name").textContent = full || missing;
+      byId("birth").textContent = validDay(birth) || /^\d{4}(-(?:0[1-9]|1[012]))?$/.test(birth)
+        ? dateLabel(birth) : missing;
+      byId("age").textContent = age(birth);
+      byId("gender").textContent = clean(patient.gender) || missing;
+      byId("profile").hidden = byId("measurements").hidden = false;
+    }
+
+    // Match LOINC codes in Observation.code or a blood pressure component.
+    function matches(item, code) {
+      return list(item?.code?.coding).some(c => c?.code === code &&
+        (!c.system || c.system === "http://loinc.org"));
+    }
+
+    // Use the measured date first and the report date only as a fallback.
+    function timestamp(item) {
+      for (const field of [item?.effectiveDateTime, item?.issued]) {
+        const value = clean(field);
+        if ((validDay(value.slice(0,10)) || /^\d{4}(-\d\d)?$/.test(value)) &&
+            Number.isFinite(Date.parse(value))) return value;
+      }
+      return "";
+    }
+
+    // Place undated observations after all dated results, including January 1970.
+    function rank(row) {
+      const date = timestamp(row);
+      return date ? Date.parse(date) : -Infinity;
+    }
+
+    // Read valueQuantity without rounding, assuming units or dropping a zero.
+    function quantity(item) {
+      const q = item?.valueQuantity;
+      if (!Number.isFinite(q?.value)) return null;
+      return {value:clean(q.comparator) + q.value, unit:clean(q.unit) || clean(q.code)};
+    }
+
+    // Show one panel or two readings taken together. Never infer time from report dates.
+    function pressure(rows) {
+      let incomplete;
+      for (const row of rows) {
+        if (incomplete && rank(row) < rank(incomplete)) break;
+        let top, bottom;
+        if (matches(row, panel)) {
+          const parts = list(row.component);
+          top = parts.find(p => matches(p, systolic));
+          bottom = parts.find(p => matches(p, diastolic));
+        } else if (matches(row, systolic)) {
+          const time = clean(row.effectiveDateTime);
+          if (!time.includes("T") || timestamp(row) !== time) continue;
+          top = row;
+          bottom = rows.find(other => matches(other, diastolic) &&
+            other.effectiveDateTime === time &&
+            other.encounter?.reference === row.encounter?.reference);
+          if (!bottom) continue;
+        } else continue;
+        const a = quantity(top), b = quantity(bottom);
+        const reading = a && b && a.unit === b.unit
+          ? {value:a.value + "/" + b.value, unit:a.unit} : null;
+        if (reading) return {reading, date:timestamp(row)};
+        incomplete = row;
+      }
+      return {date:timestamp(incomplete)};
+    }
+
+    // Build each card from fixed labels and safely insert patient values as text.
+    function showCards(rows) {
+      for (const [code, title, explanation, path] of metrics) {
+        const row = rows.find(item => matches(item, code));
+        const {reading, date} = code === panel ? pressure(rows)
+          : {reading:quantity(row), date:timestamp(row)};
+        const card = document.createElement("article");
+        card.innerHTML = '<h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+          path + '"/></svg>' + title + '</h3><div class="reading"></div><p></p>';
+        const value = card.querySelector(".reading");
+        value.textContent = reading?.value ?? missing;
+        if (reading?.unit) {
+          const unit = document.createElement("span");
+          unit.className = "unit";
+          unit.textContent = " " + reading.unit;
+          value.append(unit);
+        }
+        card.querySelector("p").textContent = date ? dateLabel(date) : "";
+        if (!reading) {
+          value.classList.add("missing");
+          const note = document.createElement("p");
+          note.textContent = "This measurement is not available in your current health record.";
+          card.append(note);
+        }
+        const detail = document.createElement("p");
+        detail.className = "detail";
+        detail.textContent = explanation;
+        card.append(detail);
+        byId("cards").append(card);
+      }
+    }
+
+    // Explain an empty search or let the patient retry after a failed read.
+    function notice(failed) {
+      byId("message").textContent = failed ? "We couldn’t load your health measurements."
+        : "No health measurements available yet.";
+      byId("support").textContent = failed ? "Your patient information is still available. Please try again."
+        : "This sandbox patient does not have any matching observations in their health record.";
+      byId("retry").hidden = !failed;
+      byId("notice").hidden = false;
+    }
+
+    // Search all pages for this patient's six codes. Newest dates win, with panels first on ties.
+    async function loadMeasurements(client) {
+      byId("notice").hidden = true;
+      byId("loading").textContent = loading;
+      byId("cards").replaceChildren();
+      try {
+        const codes = [...metrics.map(metric => metric[0]), systolic, diastolic];
+        const id = client.patient.id;
+        if (!id) throw new Error();
+        const query = new URLSearchParams({
+          patient:id, code:codes.map(code => "http://loinc.org|" + code).join(",")
+        });
+        const results = await client.request("Observation?" + query, {flat:true, pageLimit:0});
+        const rows = results.filter(row => row?.resourceType === "Observation" &&
+          (!row.subject?.reference || row.subject.reference.split("/").slice(-2).join("/") === "Patient/" + id) &&
+          !["cancelled","entered-in-error"].includes(row.status) &&
+          codes.some(code => matches(row, code)));
+        rows.sort((a,b) => rank(b) - rank(a)
+          || Number(matches(b,panel)) - Number(matches(a,panel)));
+        if (rows.length) showCards(rows);
+        else notice(false);
+      } catch {
+        notice(true);
+      } finally {
+        byId("loading").textContent = "";
+      }
+    }
+
+    // Restore the SMART session and show Patient details before requesting observations.
+    async function start() {
+      const params = new URLSearchParams(location.search);
+      let client;
+      try {
+        client = await FHIR.oauth2.ready();
+        byId("sign-out").hidden = false;
+        showProfile(await client.patient.read());
+        byId("retry").onclick = () => loadMeasurements(client);
+        await loadMeasurements(client);
+      } catch {
+        byId("loading").textContent = "";
+        byId("signed-out").hidden = false;
+        if (client || !window.FHIR || ["code","error","state"].some(key => params.has(key))) {
+          byId("auth-error").textContent = "We couldn’t open your health record. Please sign in again.";
+        }
+      }
+    }
+
+    // Clear the current browser session and return to the signed-out page.
+    byId("sign-out").onclick = function signOut(event) {
       event.preventDefault();
       sessionStorage.clear();
       location.href = "./";
-    });
-
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
-
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
-      });
-    }
-
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
-    }
-
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
-
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Spec:
-    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
-      }
-      return section;
-    }
-
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
-
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
-    }
-
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
-    }
+    };
+    window.addEventListener("DOMContentLoaded", start);
   </script>
 </body>
 </html>
