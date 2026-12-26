@@ -291,6 +291,12 @@
       .long-label{display:none}
       nav a{letter-spacing:-.025em}
     }
+    #sharing{margin-block:24px}
+    #sharing p{margin-top:12px}
+    #qr{padding:16px;background:white;width:fit-content;max-width:100%;margin:16px auto;border-radius:12px}
+    #qr img,#qr canvas{max-width:100%;height:auto!important}
+    #share-link{display:block;box-sizing:border-box;width:100%;font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--edge);border-radius:12px;padding:12px;overflow-wrap:anywhere}
+    #share:disabled{cursor:wait}
   </style>
 </head>
 <body>
@@ -441,6 +447,22 @@
         <p><b id="name"></b> · Gender <span id="gender"></span></p>
         <p>Date of birth <span id="birth"></span> · Age <span id="age"></span></p>
       </div>
+      <section class="panel" id="sharing" aria-labelledby="share-title">
+        <h2 id="share-title">SMART Health Link</h2>
+        <p><b>Sandbox records only.</b> Share a snapshot of your patient details, current and past prescriptions, allergies, conditions, immunizations and available blood pressure and cholesterol records. Full records may include details beyond what’s shown here.</p>
+        <p>The browser encrypts your summary before uploading it to the public demo service at api.vaxx.link. Anyone with the link or QR code can read it through the viewer at viewer.tcpdev.org. Signing out does not revoke access.</p>
+        <div class="actions"><button class="primary" id="share">Create health link</button></div>
+        <p id="share-status" role="status"></p>
+        <div id="shared" hidden>
+          <div id="qr" role="img" aria-label="Scan to open the shared summary" hidden></div>
+          <label for="share-link">Your SMART Health Link</label>
+          <textarea readonly rows="3" id="share-link" spellcheck="false"></textarea>
+          <div class="actions">
+            <button id="copy-link">Copy link</button>
+            <a id="open-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open summary ↗</a>
+          </div>
+        </div>
+      </section>
       <section id="allergies" tabindex="-1">
         <h2>My allergies</h2>
         <p>Confirm this list with your care team, including any missing allergies or reactions.</p>
@@ -1256,6 +1278,189 @@
       }
     }
 
+    // Read a fresh snapshot only after the patient chooses to share.
+    // Stop before uploading if any requested section is unavailable.
+    async function shareSnapshot(client) {
+      const button=byId("share"), status=byId("share-status");
+      button.disabled=true;
+      status.textContent="Preparing your sandbox summary…";
+      try {
+        const [patient,problems,allergies,medications,immunizations,results]=await Promise.all([
+          client.patient.read(), ...["Condition","AllergyIntolerance","MedicationRequest","Immunization","Observation"].map(type=>search(client,type))
+        ]);
+        if (patient.id !== client.patient.id) throw new Error();
+        await createHealthLink({patient,problems,allergies,medications,immunizations,results});
+        button.hidden=true;
+      } catch {
+        status.textContent="We couldn’t create your health link. Check your connection and sandbox permissions, then try again.";
+        button.textContent="Try again";
+      } finally {
+        button.disabled=false;
+      }
+    }
+
+    byId("copy-link").onclick=async () => {
+      const box=byId("share-link");
+      try {
+        await navigator.clipboard.writeText(box.value);
+        byId("share-status").textContent="Link copied. Share it only with someone you trust.";
+      } catch {
+        box.focus();
+        box.select();
+        byId("share-status").textContent="Use your device’s Copy command to copy the selected link.";
+      }
+    };
+
+    // Restore the original QR renderer only when needed. Never send the link to a QR service.
+    async function loadQr() {
+      if (window.QRCode) return;
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+        script.crossOrigin="anonymous";
+        script.referrerPolicy="no-referrer";
+        script.integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU";
+        script.onload=resolve;
+        script.onerror=reject;
+        document.head.append(script);
+      });
+    }
+
+    async function createHealthLink(data) {
+      var status = document.getElementById("share-status");
+      status.textContent = "Encrypting the summary…";
+      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      var bundle = ipsBundle(data);
+      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      var key = base64url(keyBytes);
+      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(keyBytes);
+
+      status.textContent = "Hosting the encrypted file…";
+      var created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST", referrerPolicy:"no-referrer", credentials:"omit", redirect:"error",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
+      var shl = await created.json();
+      if (!/^[A-Za-z0-9_-]+$/.test(shl.id || "") || !shl.managementToken) throw new Error();
+      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
+        method: "POST", referrerPolicy:"no-referrer", credentials:"omit", redirect:"error",
+        headers: {
+          "content-type": "application/fhir+json",
+          authorization: "Bearer " + shl.managementToken
+        },
+        body: token
+      });
+      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
+
+      var payload = {
+        url: "https://api.vaxx.link/api/shl/" + shl.id,
+        key: key,
+        label: "International Patient Summary"
+      };
+      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
+      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+
+      var box = document.getElementById("share-link");
+      box.hidden = false;
+      box.value = viewer;
+      byId("shared").hidden=false;
+      byId("open-link").href=viewer;
+      status.textContent="Your link is ready to copy.";
+      try {
+        await loadQr();
+        drawQr(viewer);
+        byId("qr").hidden=false;
+        status.textContent="Scan this code or copy the link.";
+      } catch {
+        status.textContent="QR code unavailable. You can still copy the link.";
+      }
+    }
+
+    function drawQr(text) {
+      var holder = document.getElementById("qr");
+      holder.style.display = "block";
+      holder.textContent = "";
+      new QRCode(holder, {
+        text: text,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    function ipsBundle(data) {
+      var patient = data.patient;
+      var entries = [entry(patient)];
+      var problems = data.problems.map(entry);
+      var allergies = data.allergies.map(entry);
+      var medications = data.medications.map(entry);
+      var immunizations = data.immunizations.map(entry);
+      var results = data.results.map(entry);
+      entries = entries.concat(problems, allergies, medications, immunizations, results);
+
+      // Resolve references inside the snapshot without mutating the app’s patient data.
+      const links = new Map(entries.map(e => [e.resource.resourceType + "/" + e.resource.id,e.fullUrl]));
+      for (const item of entries) {
+        item.resource=JSON.parse(JSON.stringify(item.resource,(key,value)=>{
+          if (key !== "reference" || typeof value !== "string") return value;
+          return links.get(value) || value;
+        }));
+      }
+      var composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: loinc("60591-5", "Patient summary Document"),
+        subject: { reference: entries[0].fullUrl },
+        date: new Date().toISOString(),
+        title: "International Patient Summary",
+        author: [{ display: "ClearScript" }],
+        section: [
+          section("Problems", "11450-4", problems),
+          section("Allergies and intolerances", "48765-2", allergies),
+          section("Medications", "10160-0", medications),
+          section("Immunizations", "11369-6", immunizations),
+          section("Results", "30954-2", results)
+        ]
+      };
+      entries.unshift(entry(composition));
+
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: new Date().toISOString(),
+        entry: entries
+      };
+    }
+
+    function entry(resource) {
+      return { fullUrl: "urn:uuid:" + crypto.randomUUID(), resource };
+    }
+
+    function section(title, code, entries) {
+      var section = { title: title, code: loinc(code, title) };
+      if (entries.length) {
+        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
+      } else {
+        section.emptyReason = { text: "No information available" };
+      }
+      return section;
+    }
+
+    function loinc(code, display) {
+      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
+    }
+
+    function base64url(value) {
+      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      var binary = "";
+      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+
     // Restore SMART authorization before starting independent patient-scoped reads.
     async function start() {
       const params = new URLSearchParams(location.search);
@@ -1263,6 +1468,7 @@
       try {
         client = await FHIR.oauth2.ready();
         if (!client.patient.id) throw new Error();
+        byId("share").onclick=()=>shareSnapshot(client);
         byId("lookup").hidden = byId("home-content").hidden = false;
         byId("greeting").textContent = "Hello!";
         byId("loading").textContent = "";
