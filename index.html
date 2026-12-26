@@ -361,6 +361,14 @@
       #paper h1,#paper h2{break-after:avoid;font-size:15pt;margin:10pt 0 4pt}
       #paper p{color:inherit;orphans:3;widows:3;break-inside:avoid}
     }
+    .health-link{margin:22px 0;padding:20px;background:var(--sage);border-radius:20px}
+    .health-link h2{margin-top:0;color:var(--deep)}
+    .health-link p{color:var(--ink)}
+    .health-link .actions button{border:1px solid var(--teal)}
+    .health-link button:disabled{opacity:.7;cursor:wait}
+    .health-link .qr{background:white;width:fit-content;max-width:100%;padding:16px;border-radius:14px;margin:16px auto}
+    .health-link .qr img,.health-link .qr canvas{max-width:100%;height:auto!important}
+    .health-link textarea{overflow-wrap:anywhere}
   </style>
 </head>
 <body>
@@ -1300,7 +1308,7 @@
       connect:["Care Connect","Draft a message for your care team.","questions"],
       visit:["Visit Ready","Plan your visit and collect questions.","taking"],
       review:["Medication Review","Compare your prescriptions with what you take.","drug"],
-      pass:["MedPass","Choose what goes into a portable health summary.","labels"],
+      pass:["MedPass","Create a personal summary or a demo SMART Health Link.","labels"],
       concerns:["My Concerns","Keep temporary notes for your next conversation.","safety"]
     };
     const temporary="Your entries are unverified and stay in this tab. Reloading, leaving the app or signing out clears them. Nothing is written to your health record.";
@@ -1364,6 +1372,7 @@
       check(parent,{include:set.has(key)},"include",title,on=>on?set.add(key):set.delete(key));
     }
     function invalidate() {
+      stopSharing();
       const savedMessage=reports.get("message");
       reports.clear();
       if (savedMessage && location.hash!=="#connect") reports.set("message",savedMessage);
@@ -1390,6 +1399,154 @@
       if (medState!=="ready") pending(parent);
     }
 
+    async function loadQr() {
+      if (window.QRCode) return;
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+        script.crossOrigin="anonymous";
+        script.referrerPolicy="no-referrer";
+        script.integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU";
+        script.onload=resolve;
+        script.onerror=reject;
+        document.head.append(script);
+      });
+    }
+    function base64url(value) {
+      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      var binary = "";
+      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+
+    // Package only the reviewed text. Never attach raw chart resources or session data.
+    function medPassDocument(text) {
+      const now=new Date().toISOString();
+      const uuid=()=>"urn:uuid:"+crypto.randomUUID();
+      const patient=uuid(), author=uuid();
+      const div=document.createElementNS("http://www.w3.org/1999/xhtml","div");
+      const pre=document.createElementNS(div.namespaceURI,"pre");
+      pre.textContent=text;
+      div.append(pre);
+      const summary={
+        resourceType:"Composition",status:"preliminary",title:"ClearScript MedPass · personal summary",
+        type:{coding:[{system:"http://loinc.org",code:"60591-5"}]},
+        date:now,subject:{reference:patient},author:[{reference:author}],
+        section:[{title:"Reviewed MedPass text",text:{status:"additional",div:new XMLSerializer().serializeToString(div)}}]
+      };
+      return {resourceType:"Bundle",type:"document",identifier:{system:"urn:ietf:rfc:3986",value:uuid()},
+        timestamp:now,entry:[
+          {fullUrl:uuid(),resource:summary},
+          {fullUrl:patient,resource:{resourceType:"Patient"}},
+          {fullUrl:author,resource:{resourceType:"Device",deviceName:[{name:"ClearScript",type:"user-friendly-name"}]}}
+        ]};
+    }
+
+    // Original sandbox host and viewer. Only the encrypted JWE goes to the host.
+    async function publishDemo(text,signal) {
+      const jose=await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      const key=crypto.getRandomValues(new Uint8Array(32));
+      const encrypted=await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(medPassDocument(text))))
+        .setProtectedHeader({alg:"dir",enc:"A256GCM",cty:"application/fhir+json"}).encrypt(key);
+      const api="https://api.vaxx.link/api/shl";
+      const options={method:"POST",referrerPolicy:"no-referrer",credentials:"omit",redirect:"error",signal};
+      if (!contextOK()) throw new Error();
+      const response=await fetch(api,{...options,headers:{"content-type":"application/json"},body:"{}"});
+      if (!response.ok) throw new Error();
+      const {id,managementToken}=await response.json();
+      if (!contextOK() || typeof id!=="string" || !/^[A-Za-z0-9_-]+$/.test(id) || !managementToken) throw new Error();
+      const url=api+"/"+id;
+      const uploaded=await fetch(url+"/file",{...options,body:encrypted,
+        headers:{"content-type":"application/fhir+json",authorization:"Bearer "+managementToken}});
+      if (!uploaded.ok) throw new Error();
+      const payload={url,key:base64url(key),label:"ClearScript MedPass"};
+      return "https://viewer.tcpdev.org/shlink.html#shlink:/"+base64url(JSON.stringify(payload));
+    }
+
+    function simulator() {
+      const issuer=new URL(server);
+      return issuer.origin==="https://launch.smarthealthit.org" && issuer.pathname.startsWith("/v/r4/sim/");
+    }
+    let upload=null;
+    function stopSharing() {
+      upload?.abort();
+      upload=null;
+    }
+    function healthLink(host,preview) {
+      const box=node("section",null,"health-link");
+      host.append(box);
+      box.append(node("h2","SMART Health Link"));
+      if (!simulator()) {
+        box.append(node("p","Demo sharing is available only with the SMART Health IT R4 simulator."));
+        return;
+      }
+      box.append(node("p","Synthetic data only. This uploads an encrypted copy of the preview above to the public api.vaxx.link demo. Anyone with the link or QR code can read it using viewer.tcpdev.org. Expiration and revocation are not guaranteed. Signing out will not disable it."));
+      const consent=node("label","I reviewed the preview and confirm it contains only fictional information.","choice");
+      const agree=node("input");
+      agree.type="checkbox";
+      agree.autocomplete="off";
+      consent.prepend(agree);
+      const status=node("p"), output=node("div");
+      status.setAttribute("role","status");
+      const create=action("Create health link",async()=>{
+        if (!agree.checked || !preview.value.trim()) {
+          status.textContent="Review a nonempty preview and confirm it contains only fictional information.";
+          (agree.checked?preview:agree).focus();
+          return;
+        }
+        const controller=new AbortController();
+        upload=controller;
+        create.disabled=agree.disabled=true;
+        status.textContent="Encrypting the preview and creating your link…";
+        const timer=setTimeout(()=>controller.abort(),30000);
+        try {
+          const url=await publishDemo(preview.value,controller.signal);
+          if (controller!==upload || !contextOK()) return;
+          create.hidden=consent.hidden=true;
+          const label=node("label","SMART Health Link for the demo viewer");
+          const link=node("textarea");
+          link.readOnly=true;
+          link.spellcheck=false;
+          link.autocomplete="off";
+          link.value=url;
+          label.append(link);
+          output.append(label);
+          group(output,action("Copy link",async()=>{
+            try {await navigator.clipboard.writeText(url);status.textContent="Link copied. Share only with someone you trust.";}
+            catch {link.select();status.textContent="Use Copy on the selected link.";}
+          }),external("Open summary",url));
+          status.textContent="Your link is ready. Save it before leaving this view.";
+          try {
+            await loadQr();
+            if (!output.isConnected || controller.signal.aborted) return;
+            const qr=node("div",null,"qr");
+            qr.setAttribute("role","img");
+            qr.setAttribute("aria-label","Scan to open the MedPass summary in the demo viewer");
+            new QRCode(qr,{text:url,width:320,height:320,correctLevel:QRCode.CorrectLevel.L});
+            output.prepend(qr);
+          } catch {status.textContent="The QR code couldn’t load. You can still copy or open your link.";}
+        } catch {
+          if (controller===upload) {
+            status.textContent="Couldn’t create the demo link. Try again or download the summary instead.";
+            create.disabled=agree.disabled=false;
+            create.textContent="Try again";
+          }
+        } finally {
+          clearTimeout(timer);
+          if (controller===upload) upload=null;
+        }
+      },true);
+      box.append(consent,create,status,output);
+      preview.addEventListener("input",()=>{
+        const shared=create.hidden;
+        stopSharing();
+        output.replaceChildren();
+        create.hidden=consent.hidden=create.disabled=agree.disabled=agree.checked=false;
+        create.textContent="Create health link";
+        status.textContent=shared?"The previous link still shares the earlier version. Confirm again to share your edits.":"";
+      });
+    }
+
     // Preview first. Export only the visible, editable text, never a resource or SDK object.
     function report(parent,id,title,build) {
       const host=node("div",null,"output");
@@ -1400,6 +1557,7 @@
           host.firstChild.setAttribute("role","alert");
           return;
         }
+        stopSharing();
         reports.set(id,{text:body});
         display(true);
       },true),host);
@@ -1431,6 +1589,7 @@
           setTimeout(()=>URL.revokeObjectURL(url),1000);
         }),action("Print / Save as PDF",printText));
         host.append(status);
+        if (id==="medpass") healthLink(host,preview);
         if (focus) preview.focus();
       }
       display(false);
@@ -1681,6 +1840,7 @@
       });
     }
     function renderCare(page) {
+      stopSharing();
       container.replaceChildren();
       if (page==="history") {historyView();return;}
       if (page==="care") {
@@ -1699,7 +1859,7 @@
         if (page==="visit") prepare();
         if (page==="concerns") journal();
         if (page==="pass") {
-          container.append(node("p","MedPass makes a local personal summary. It is not a validated International Patient Summary. Secure SMART Health Links and QR sharing are planned, not available.","notice"));
+          container.append(node("p","Choose sections, then select Preview health summary to edit, download or create a SMART Health Link. The preview stays local unless you explicitly share it. This is a personal summary, not a validated IPS.","notice"));
           summaryControls(pass,false);
         }
       }
@@ -1709,6 +1869,7 @@
     // Navigate between views without reloading the SMART session.
     function route() {
       if (byId("home-content").hidden || !contextOK()) return;
+      stopSharing();
       const [page,key]=location.hash.slice(1).split("/");
       const workflow=page==="care" || Object.hasOwn(toolsList,page) || page==="history";
       const view = workflow ? "workspace" : ["home","medications","schedule","detail","explore","account","settings"].includes(page) ? page : "home";
@@ -1778,6 +1939,7 @@
     function endSession() {
       if (ended) return;
       ended=true;
+      stopSharing();
       for (const collection of [records,states,reviews,reports,keys,conditions,purposeFields,visit.flags,visit.selected]) collection.clear();
       extras.length=concerns.length=prescriptions.length=0;
       for (const obj of [visit,pass,draft,concernDraft,extraDraft]) for (const key of Object.keys(obj)) delete obj[key];
