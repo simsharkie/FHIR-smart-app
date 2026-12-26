@@ -378,6 +378,23 @@
     .health-link .qr{background:white;width:fit-content;max-width:100%;padding:16px;border-radius:14px;margin:16px auto}
     .health-link .qr img,.health-link .qr canvas{max-width:100%;height:auto!important}
     .health-link textarea{overflow-wrap:anywhere}
+    .hero:has(#signed-out:not([hidden])){padding:clamp(20px,5vw,64px);margin:clamp(8px,3vw,40px) auto;grid-template-columns:minmax(0,1fr)}
+    #signed-out{gap:12px;margin-top:16px}
+    #signed-out p{flex-basis:100%;margin:0;max-width:46ch}
+    #signed-out .demo-tip{background:var(--card);color:var(--ink);padding:16px;border-radius:18px;margin-block:8px}
+    #signed-out a:not(.primary){background:transparent;color:var(--deep);text-decoration:underline}
+    .hero:has(#signed-out:not([hidden])) .art{display:block;grid-row:1;max-height:125px}
+    body:has(#signed-out:not([hidden])) footer{padding-bottom:24px}
+    #today:has(>button){flex-wrap:wrap;align-items:center}
+    @media(min-width:43rem){
+      .hero:has(#signed-out:not([hidden])){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+      .hero:has(#signed-out:not([hidden])) .art{grid-area:1/2;max-height:280px}
+    }
+    @media(max-width:42.99rem){
+      #signed-out a{width:100%;text-align:center}
+      .routine .row:first-child{gap:8px}
+      .routine .row:first-child a{background:transparent;color:var(--deep);padding-inline:0;text-decoration:underline}
+    }
   </style>
 </head>
 <body>
@@ -418,10 +435,12 @@
     <div id="home" class="view">
       <div class="hero">
         <div>
-          <h1 id="greeting">Welcome to ClearScript</h1>
-          <p>Find your prescriptions and learn about your medicines.</p>
+          <h1 id="greeting">Your medicines, explained</h1>
+
           <div class="actions" id="signed-out" hidden>
-            <a class="primary" href="./launch.html">Sign in</a><a href="./health.html">Health check</a>
+            <p>See what you’re taking, check your schedule and prepare questions for your care team.</p>
+            <p class="demo-tip"><strong>Try the demo</strong><br>Choose a sample patient on the next screen, then approve access to their record.</p>
+            <a class="primary" href="./launch.html">Sign in to the demo →</a><a href="./health.html">Health check</a>
           </div>
           <input hidden id="lookup" type="search" aria-label="Search medications and topics" placeholder="Search medicines or topics">
         </div>
@@ -447,17 +466,11 @@
       </div>
       <div id="home-content" hidden>
         <div id="matches" aria-live="polite"></div>
-        <div class="shortcuts">
-          <a href="#explore/drug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-5a6.36 6.36 0 019 9l-5 5a6.36 6.36 0 01-9-9zM8 7l9 9"/></svg>Drug information</a>
-          <a href="#explore/articles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1zM12 5v16"/></svg>Articles</a>
-          <a href="#explore/wellness"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21L3 12C-1 4 8 1 12 7c4-6 13-3 9 5z"/></svg>Wellness</a>
-          <a href="#explore/faq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v14H9l-6 4zM9 9a3 3 0 116 0l-3 3m0 2v.2"/></svg>FAQs</a>
-        </div>
         <section class="routine">
           <div class="row"><div><h2>Today’s medications</h2><p id="today-label"></p></div>
             <a class="primary" href="#schedule">View schedule →</a>
           </div>
-          <p>Prescriptions only. Entries without a time are for reference and may not be due today.</p>
+          <p id="routine-note" hidden>Prescriptions without a time may not be due today.</p>
           <div id="today" tabindex="0" role="region" aria-label="Today’s prescriptions" aria-live="polite"></div>
           <div class="row"><div id="active" aria-live="polite"></div><a href="#medications">My medications →</a></div>
         </section>
@@ -467,6 +480,13 @@
           <a href="#review">Review medications</a><a href="#pass">Create a summary</a>
         </div>
         <p id="session-progress" role="status"></p>
+        <h2>Explore</h2>
+        <div class="shortcuts">
+          <a href="#explore/drug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-5a6.36 6.36 0 019 9l-5 5a6.36 6.36 0 01-9-9zM8 7l9 9"/></svg>Drug information</a>
+          <a href="#explore/articles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1zM12 5v16"/></svg>Articles</a>
+          <a href="#explore/wellness"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21L3 12C-1 4 8 1 12 7c4-6 13-3 9 5z"/></svg>Wellness</a>
+          <a href="#explore/faq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v14H9l-6 4zM9 9a3 3 0 116 0l-3 3m0 2v.2"/></svg>FAQs</a>
+        </div>
         <h2>Recommended reading</h2><p id="why"></p><div class="grid" id="recommended"></div>
       </div>
     </div>
@@ -1296,7 +1316,8 @@
       calendar();
       const active=byId("active");
       active.replaceChildren();
-      if (!pending(active)) {
+      byId("routine-note").hidden=medState!=="ready" || !prescriptions.some(rx=>rx.status==="active");
+      if (medState === "ready") {
         const rows=prescriptions.filter(rx => rx.status === "active");
         active.append(node("p",rows.length + (rows.length === 1 ? " active prescription" : " active prescriptions")));
       }
@@ -1739,8 +1760,8 @@
         section.append(line,button,status);
       }
     }
-    // The public service receives a passcode, expiry and compact JWE, never the key.
-    async function publishDemo(doc,exp,passcode,signal,stage) {
+    // The public service receives expiry and compact JWE, never the key.
+    async function publishDemo(doc,exp,signal,stage) {
       const jose=await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
       const key=crypto.getRandomValues(new Uint8Array(32));
       const encrypted=await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(doc)))
@@ -1748,7 +1769,7 @@
       const options={...anonymous,method:"POST",signal};
       if (!contextOK()) throw new Error();
       stage("Creating the link");
-      const response=await fetch(shlApi,{...options,headers:{"content-type":"application/json"},body:JSON.stringify({exp,passcode})});
+      const response=await fetch(shlApi,{...options,headers:{"content-type":"application/json"},body:JSON.stringify({exp})});
       if (!response.ok) throw new Error();
       const {id,managementToken}=await response.json();
       if (!contextOK() || !/^[A-Za-z0-9_-]{43}$/.test(id) || !managementToken) throw new Error();
@@ -1761,7 +1782,7 @@
           headers:{"content-type":"application/fhir+json",authorization:"Bearer "+managementToken}});
         if (!uploaded.ok) throw new Error();
         if (!contextOK() || signal.aborted) throw new Error();
-        const payload={url,key:base64url(key),exp,flag:"P",label:"ClearScript MedPass",v:1};
+        const payload={url,key:base64url(key),exp,label:"ClearScript MedPass",v:1};
         const bare="shlink:/"+base64url(JSON.stringify(payload));
         return {bare,handle};
       } catch (error) {
@@ -1770,49 +1791,42 @@
       }
     }
     function healthLink(parent,doc) {
-      const protect=carePanel(parent,"3 · Configure SMART Health Link protection");
+      const protect=carePanel(parent,"3 · Choose when your SMART Health Link expires");
       if (!simulator()) {
         protect.append(node("p","Demo links require the SMART Health IT R4 simulator. Local export is still available."));
         return;
       }
-      protect.append(node("p","Use a new demo passcode, never a password you use elsewhere. Give it to the recipient separately. The demo server checks the passcode. It does not verify identity or provide a verified access history."));
       const config={minutes:"60"};
       const duration=input(protect,config,"minutes","Link lifetime","select",[["15","15 minutes"],["60","1 hour"],["1440","24 hours"]]);
-      const pinLabel=node("label","Sharing passcode (at least 8 characters)");
-      const pin=node("input");
-      pin.type="password";pin.autocomplete="new-password";pin.required=true;pin.minLength=8;pin.maxLength=64;
-      pinLabel.append(pin);protect.append(pinLabel);
       const final=carePanel(parent,"4 · Generate and share");
       final.classList.add("health-link");
-      final.append(node("p","Creating a link sends the encrypted reviewed document, expiration and passcode to api.vaxx.link. The decryption key travels in the link. Anyone with the link and passcode can read the summary. Revoke from this tab before leaving. Revoking cannot delete downloaded copies."));
+      final.append(node("p","Creating a link sends the encrypted summary and expiration time to api.vaxx.link. The decryption key travels in the link. Anyone with the link or QR code can read the summary until it expires or you revoke it. Revoke from this tab before leaving. Revoking cannot delete downloaded copies."));
       const consent=node("label","I reviewed this fictional summary and agree to upload it encrypted to the public demo service.","choice");
       const agree=node("input");agree.type="checkbox";agree.autocomplete="off";consent.prepend(agree);
       const status=node("p"),output=node("div");
       status.setAttribute("role","status");
       const create=action("Create SMART Health Link",async()=>{
         if (!agree.checked) {status.textContent="Confirm your consent before sharing.";agree.focus();return;}
-        if (pin.value.trim().length<8) {status.textContent="Choose a passcode of at least 8 characters.";pin.focus();return;}
         stopSharing();
         const controller=new AbortController();
         upload=controller;
         const timeout=setTimeout(()=>controller.abort(),30000);
         const exp=Math.floor(Date.now()/1000)+60*Number(duration.value);
-        create.disabled=agree.disabled=pin.disabled=duration.disabled=true;
+        create.disabled=agree.disabled=duration.disabled=true;
         let phase;
         const stage=text=>{phase=text;status.textContent=text+"…";};
         stage("Encrypting the summary");
         try {
-          const {bare,handle}=await publishDemo(doc,exp,pin.value,controller.signal,stage);
+          const {bare,handle}=await publishDemo(doc,exp,controller.signal,stage);
           if (controller!==upload || !contextOK()) return;
-          pin.value="";
           create.hidden=consent.hidden=true;
           handle.output=output;
-          status.textContent="Link created. Copy it before leaving this page and send the passcode separately. Expires "+new Date(exp*1000).toLocaleString()+".";
+          status.textContent="Link created. Copy it before leaving this page. Expires "+new Date(exp*1000).toLocaleString()+".";
           shareOutput(output,bare);
         } catch {
           if (controller===upload) {
             status.textContent=phase+" failed. Check your connection and try again.";
-            create.disabled=agree.disabled=pin.disabled=duration.disabled=false;
+            create.disabled=agree.disabled=duration.disabled=false;
             create.textContent="Try again";
           }
         } finally {
@@ -1829,7 +1843,7 @@
       label.append(field);
       const status=node("p");status.setAttribute("role","status");
       const copy=async value=>{
-        try {await navigator.clipboard.writeText(value);status.textContent="Copied. Keep the passcode separate.";}
+        try {await navigator.clipboard.writeText(value);status.textContent="Copied. Share only with your intended recipient.";}
         catch {field.value=value;field.select();status.textContent="Select Copy on your device.";}
       };
       output.append(label);
@@ -1866,30 +1880,32 @@
         payload=JSON.parse(new TextDecoder().decode(bytes));
         if (typeof payload.url!=="string" || !payload.url.startsWith(shlApi+"/") ||
           !/^[A-Za-z0-9_-]{43}$/.test(payload.url.slice(shlApi.length+1)) ||
-          !/^[A-Za-z0-9_-]{43}$/.test(payload.key) || payload.flag!=="P" || !Number.isInteger(payload.exp)) throw new Error();
+          !/^[A-Za-z0-9_-]{43}$/.test(payload.key) || ![undefined,"","P"].includes(payload.flag) || !Number.isInteger(payload.exp)) throw new Error();
       } catch {
         container.append(node("p","This link is incomplete or unsupported. Reopen the original MedPass link or request a new one."));return;
       }
       const form=carePanel(container,"Open this summary");
-      form.append(node("p","Request the passcode separately. Accessing this file contacts api.vaxx.link. The demo limits incorrect attempts. This link expires "+new Date(payload.exp*1000).toLocaleString()+"."));
+      // Only older links created with a passcode require one.
+      const protectedLink=payload.flag==="P";
+      form.append(node("p","Opening this summary contacts api.vaxx.link. This link expires "+new Date(payload.exp*1000).toLocaleString()+"."));
       const label=node("label","Sharing passcode"),pin=node("input");
       pin.type="password";pin.autocomplete="off";label.append(pin);
       const status=node("p");status.setAttribute("role","status");
       const open=node("button","Open summary","primary");
-      form.append(label,open,status);
+      if (protectedLink) form.append(label);
+      form.append(open,status);
       pin.onkeydown=e=>{if (e.key==="Enter") open.click();};
       open.onclick=async()=>{
         if (Date.now()>=payload.exp*1000) {status.textContent="This link expired. Ask for a new link.";return;}
-        if (!pin.value) {status.textContent="Enter the passcode first.";pin.focus();return;}
+        if (protectedLink && !pin.value) {status.textContent="Enter the passcode first.";pin.focus();return;}
         open.disabled=true;
         status.textContent="Retrieving the manifest…";
         let failure="Manifest retrieval failed. Check your connection.";
         try {
           const opts={...anonymous,signal:AbortSignal.timeout(20000)};
           const response=await fetch(payload.url,{...opts,method:"POST",headers:{"content-type":"application/json"},
-            body:JSON.stringify({recipient:"ClearScript MedPass viewer",passcode:pin.value,embeddedLengthMax:1000000})});
-          pin.value="";
-          if (response.status===401) failure="Passcode rejected. Confirm it with the sender before retrying.";
+            body:JSON.stringify({recipient:"ClearScript MedPass viewer",passcode:protectedLink ? pin.value : undefined,embeddedLengthMax:1000000})});
+          if (protectedLink && response.status===401) failure="Passcode rejected. Confirm it with the sender before retrying.";
           if (response.status===404) failure="This link may have expired or been revoked. Ask for a new link.";
           if (!response.ok) throw new Error();
           const manifest=await response.json();
@@ -1923,7 +1939,7 @@
           status.textContent=failure;
           open.textContent="Try again";
           open.disabled=false;
-          pin.focus();
+          if (protectedLink) pin.focus(); else open.focus();
         }
       };
     }
