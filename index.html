@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ClearScript — My Medications</title>
   <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
@@ -291,12 +292,75 @@
       .long-label{display:none}
       nav a{letter-spacing:-.025em}
     }
-    #sharing{margin-block:24px}
-    #sharing p{margin-top:12px}
-    #qr{padding:16px;background:white;width:fit-content;max-width:100%;margin:16px auto;border-radius:12px}
-    #qr img,#qr canvas{max-width:100%;height:auto!important}
-    #share-link{display:block;box-sizing:border-box;width:100%;font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--edge);border-radius:12px;padding:12px;overflow-wrap:anywhere}
-    #share:disabled{cursor:wait}
+    /* Care workflows share the application's theme and native form controls. */
+    .account-links{display:flex;align-items:center;gap:4px;margin-left:auto}
+    .account-links a{width:44px;padding:9px}
+    .account-links svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+    .account-links [aria-current]{background:var(--sage);outline:2px solid var(--teal)}
+    .wrap{gap:6px}
+    .care-links,.flow .actions{display:flex;flex-wrap:wrap;gap:8px}
+    .care-links a,.flow .actions a{background:var(--sage);padding:10px 14px;text-decoration:none}
+    .care-links a:hover,.flow .actions a:hover{background:var(--deep);color:var(--on-deep)}
+    .flow{max-width:55rem;margin:auto}
+    .flow section,.flow article,.flow .panel{margin:16px 0}
+    .flow h3{margin-top:14px}
+    .flow label{display:block;font-weight:600;margin:12px 0}
+    .flow input:not([type=checkbox]),.flow textarea,.flow select{
+      display:block;min-height:46px;width:100%;max-width:100%;min-width:0;
+      margin-top:5px;background:var(--card);border:1px solid var(--edge);color:var(--ink);
+      padding:10px;border-radius:12px;font:inherit;font-weight:400}
+    .flow textarea{resize:vertical;min-height:6rem}
+    .flow textarea.preview{min-height:22rem;white-space:pre-wrap}
+    .flow label.choice{display:flex;gap:12px;min-height:44px;align-items:center;margin:0;cursor:pointer;font-weight:500}
+    .choice input{width:22px;height:22px;flex:none;accent-color:var(--deep)}
+    .flow details{margin:14px 0}
+    .flow p{white-space:pre-line;margin-block:8px}
+    .flow .notice,#session-progress:not(:empty){padding:14px 18px;background:var(--lavender);color:var(--purple);border-radius:16px;margin:16px 0}
+    .flow button{max-width:100%}
+    .flow .actions a{max-width:100%}
+    .flow summary{color:var(--deep)}
+    .flow label{min-width:0}
+    .flow label.choice{padding:4px 0}
+    .flow input:focus-visible,.flow textarea:focus-visible,.flow select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    @media(min-width:60rem){.account-links{margin-left:0}}
+    .tools{display:grid;gap:12px;margin-block:24px}
+    .tools a{display:grid;grid-template-columns:62px 1fr auto;gap:16px;justify-content:start;padding:18px;text-align:left;background:var(--card);box-shadow:var(--shadow)}
+    .tools a:hover{outline:2px solid var(--edge)}
+    .tools .cover{height:62px;padding:6px;border-radius:18px}
+    .tools svg{width:100%;height:50px}
+    .tools strong{font-size:1.18rem}
+    .tools small{display:block;color:var(--muted);font-weight:400;font-size:1rem}
+    .tools a:after{content:"→";font-size:1.4rem}
+    #med-list details{grid-column:1/-1;margin:0;background:var(--page);padding:4px 16px}
+    #med-list details a{margin-right:12px}
+    .history{border-left:4px solid var(--teal)}
+    #paper{display:none}
+    @media(max-width:59.99rem){
+      nav{grid-template-columns:.9fr 1.2fr .9fr 1fr 1.08fr}
+      .brand{flex:1;min-width:0;flex-wrap:nowrap;gap:6px}
+      .brand svg{flex:none}
+      .brand>div{min-width:0}
+    }
+    @media(max-width:32rem){
+      .brand strong{font-size:1rem}
+      .brand p{display:none}
+      .brand svg{width:30px}
+      .tools a{grid-template-columns:44px minmax(0,1fr);padding:12px}
+      .tools a:after{display:none}
+      .tools .cover{height:44px;padding:3px}
+      .tools svg{height:38px}
+      .flow .panel,.flow article{padding:14px}
+      .account-links{gap:0}
+      .flow details{padding:8px 12px}
+    }
+    @media print{
+      @page{margin:18mm}
+      body>*{display:none!important}
+      body{background:white;color:#172b2a;font:11pt/1.5 system-ui,sans-serif}
+      #paper{display:block!important;white-space:pre-wrap}
+      #paper h1,#paper h2{break-after:avoid;font-size:15pt;margin:10pt 0 4pt}
+      #paper p{color:inherit;orphans:3;widows:3;break-inside:avoid}
+    }
   </style>
 </head>
 <body>
@@ -317,16 +381,21 @@
         <a href="#schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 15h2m4 0h2"/></svg>Schedule</a>
         <a href="#medications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-5a6.36 6.36 0 019 9l-5 5a6.36 6.36 0 01-9-9zM8 7l9 9"/></svg><span class="long-label">My Medications</span><span class="short-label">Meds</span></a>
         <a href="#explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 11-20 0 10 10 0 0120 0M16 8l-2 6-6 2 2-6z"/></svg>Explore</a>
-        <a href="#account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0M4 21v-2a8 6 0 0116 0v2z"/></svg>Profile</a>
-        <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>Settings</a>
+        <a href="#care"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-1 4 8 1 12 7c4-6 13-3 9 5zM8 12h8m-4-4v8"/></svg>My Care</a>
       </nav>
+      <div class="account-links" hidden>
+        <a href="#account" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0M4 21v-2a8 6 0 0116 0v2z"/></svg></a>
+        <a href="#settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></a>
+      </div>
       <button type="button" id="theme" aria-label="Switch appearance">
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0110 3a9 9 0 1011 11Z"/></svg>
       </button>
     </div>
   </header>
+  <div id="paper"></div>
   <main>
+    <section class="view flow" id="workspace" hidden></section>
     <p id="loading" role="status">We’re retrieving your health information.</p>
     <p id="auth-error" role="alert"></p>
     <div id="home" class="view">
@@ -371,15 +440,22 @@
           <div class="row"><div><h2>Today’s medications</h2><p id="today-label"></p></div>
             <a class="primary" href="#schedule">View schedule →</a>
           </div>
+          <p>Prescriptions only. Entries without a time are for reference and may not be due today.</p>
           <div id="today" tabindex="0" role="region" aria-label="Today’s prescriptions" aria-live="polite"></div>
           <div class="row"><div id="active" aria-live="polite"></div><a href="#medications">My medications →</a></div>
         </section>
-        <h2>Recommended reading</h2><div class="grid" id="recommended"></div>
+        <h2>My Care</h2>
+        <div class="care-links">
+          <a href="#visit">Prepare for a visit</a><a href="#connect">Write a message</a>
+          <a href="#review">Review medications</a><a href="#pass">Create a summary</a>
+        </div>
+        <p id="session-progress" role="status"></p>
+        <h2>Recommended reading</h2><p id="why"></p><div class="grid" id="recommended"></div>
       </div>
     </div>
     <section class="view" id="schedule" hidden>
       <h1>Schedule</h1>
-      <p>Based on active prescriptions. This calendar doesn’t show whether you took a dose.</p>
+      <p>Only active orders with documented timing appear at a specific time. Other groups are for reference and may not be due that day. Times are shown as recorded. Prescriptions do not prove use.</p>
       <div class="calendar">
         <button id="prev" aria-label="Previous week">←</button><h2 id="month"></h2><button id="next" aria-label="Next week">→</button>
         <button id="now">Today</button>
@@ -391,6 +467,7 @@
       <section id="medications" class="view" hidden>
         <h1>My medications</h1>
         <p>Review your prescriptions and prepare questions for your care team.</p>
+        <div class="actions"><a href="#review">Medication Review</a><a href="#history">Prescription history</a></div>
         <div class="toolbar">
           <fieldset aria-label="Filter prescriptions" disabled>
             <button aria-pressed="true">Current</button>
@@ -447,22 +524,6 @@
         <p><b id="name"></b> · Gender <span id="gender"></span></p>
         <p>Date of birth <span id="birth"></span> · Age <span id="age"></span></p>
       </div>
-      <section class="panel" id="sharing" aria-labelledby="share-title">
-        <h2 id="share-title">SMART Health Link</h2>
-        <p><b>Sandbox records only.</b> Share a snapshot of your patient details, current and past prescriptions, allergies, conditions, immunizations and available blood pressure and cholesterol records. Full records may include details beyond what’s shown here.</p>
-        <p>The browser encrypts your summary before uploading it to the public demo service at api.vaxx.link. Anyone with the link or QR code can read it through the viewer at viewer.tcpdev.org. Signing out does not revoke access.</p>
-        <div class="actions"><button class="primary" id="share">Create health link</button></div>
-        <p id="share-status" role="status"></p>
-        <div id="shared" hidden>
-          <div id="qr" role="img" aria-label="Scan to open the shared summary" hidden></div>
-          <label for="share-link">Your SMART Health Link</label>
-          <textarea readonly rows="3" id="share-link" spellcheck="false"></textarea>
-          <div class="actions">
-            <button id="copy-link">Copy link</button>
-            <a id="open-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open summary ↗</a>
-          </div>
-        </div>
-      </section>
       <section id="allergies" tabindex="-1">
         <h2>My allergies</h2>
         <p>Confirm this list with your care team, including any missing allergies or reactions.</p>
@@ -482,9 +543,10 @@
       <aside><h2>About ClearScript</h2>
         <p>ClearScript helps you read your prescriptions and prepare questions for your care team. Your schedule shows recorded instructions and does not track doses taken.</p>
       </aside>
+      <div class="actions"><a class="primary" href="#pass">Create a MedPass summary</a></div>
     </section>
   </main>
-  <footer><b>ClearScript</b> is intended for educational purposes. This information does not replace professional medical advice.</footer>
+  <footer><b>ClearScript</b> is an educational prototype using synthetic SMART sandbox records. Data may be incomplete. ClearScript does not diagnose conditions, recommend medication changes, check for drug interactions or provide emergency monitoring. It does not replace professional medical advice.</footer>
   <script>
     const panel = "85354-9", systolic = "8480-6", diastolic = "8462-4";
     const metrics = [
@@ -755,7 +817,7 @@
         const ref = clean(reference?.reference);
         const local = contained(rx, ref, "Condition");
         if (local && included(local)) names.push(label(local.code));
-        const match = ref.match(/(?:^|\/)Condition\/([^/]+)(?:\/_history\/[^/]+)?$/);
+        const match = localReference(ref).match(/^Condition\/([^/]+)(?:\/_history\/[^/]+)?$/);
         if (!match) continue;
         if (conditionState === "loading") names.push("Checking linked conditions…");
         else if (conditionState === "failed") names.push("Couldn’t load the linked condition. Try again in Profile.");
@@ -800,31 +862,38 @@
       const start = clean(bounds.start), end = clean(bounds.end);
       const key = dayKey(day), from = start.slice(0,10), to = end.slice(0,10);
       const written = clean(rx.authoredOn).slice(0,10);
-      if ((validDay(written) && key < written) || (validDay(from) && key < from) ||
+      if ((!validDay(from) && validDay(written) && key < written) || (validDay(from) && key < from) ||
           (validDay(to) && key > to)) return [];
       const days = list(r.dayOfWeek);
       if (days.length && !days.includes(weekdays[day.getDay()])) return [];
-      const unknown = ["Unscheduled"];
-      if (dose.asNeededBoolean || dose.asNeededCodeableConcept || r.boundsDuration || r.boundsRange ||
+      const unknown = ["Complex or unclear"];
+      if (dose.asNeededBoolean || dose.asNeededCodeableConcept) return ["As needed"];
+      if (instructions(rx).length>1 && !validDay(from) && !validDay(to) && !list(timing.event).length) return unknown;
+      if (r.boundsDuration || r.boundsRange ||
           r.count || r.countMax || r.periodMax || r.frequencyMax || r.when || r.offset ||
           (start && !validDay(from)) || (end && !validDay(to))) return unknown;
       const events = list(timing.event).map(clean);
       if (r.durationMax || (r.period && !r.periodUnit)) return unknown;
       const clock = time => /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?$/.test(time);
       let times = list(r.timeOfDay).map(clean);
+      if (events.length && (times.length || r.period || r.frequency)) return unknown;
+      if (r.frequency && (!Number.isInteger(r.frequency) || r.frequency<1)) return unknown;
+      if (days.length && r.periodUnit==="wk" && r.frequency && r.frequency!==days.length*Math.max(times.length,1)) return unknown;
       if (events.length) {
         if (events.some(e => !validDay(e.slice(0,10)))) return unknown;
         const todayEvents = events.filter(e => e.slice(0,10) === key);
         if (!todayEvents.length) return r.period ? unknown : [];
         times = todayEvents.map(e => e.slice(11).split(/[Z+-]/)[0]);
       } else {
+        if (!times.length && r.periodUnit==="d" && r.period>1 && validDay(from) && ((Date.parse(key)-Date.parse(from))/86400000)%r.period) return [];
+        if (!times.length && r.frequency>0 && r.period>0 && ["s","min","h","d","wk","mo","a"].includes(r.periodUnit)) return ["Frequency only"];
         if (r.periodUnit === "d" && Number.isInteger(r.period) && r.period > 0) {
           if (r.period > 1) {
             if (!validDay(from)) return unknown;
             if (((Date.parse(key)-Date.parse(from))/86400000) % r.period) return [];
           }
         } else if (!(days.length && (!r.period || (r.periodUnit === "wk" && r.period === 1)))) return unknown;
-        if (r.frequency && times.length && times.length !== r.frequency) return unknown;
+        if (r.periodUnit!=="wk" && r.frequency && times.length && times.length !== r.frequency) return unknown;
       }
       if (!times.length || !times.every(clock)) return unknown;
       return [...new Set(times.filter(t => {
@@ -871,8 +940,11 @@
       }
       return true;
     }
+    function isOrder(rx) {
+      return ["order","original-order","reflex-order","filler-order","instance-order"].includes(rx.intent);
+    }
     function activeOrders() {
-      return prescriptions.filter(rx => rx.status === "active" && !rx.doNotPerform);
+      return prescriptions.filter(rx => rx.status === "active" && !rx.doNotPerform && isOrder(rx));
     }
     function timeline(target,day,compact) {
       target.replaceChildren();
@@ -884,16 +956,16 @@
         }
       }
       entries.sort((a,b) => a.time.localeCompare(b.time));
-      if (!entries.length) target.append(node("p","No active prescriptions with matching timing for this day."));
+      if (!entries.length) target.append(node("p","No active orders with matching timing for this day. See My Medications for all requests."));
       let previous;
       for (const {rx,dose,time} of entries) {
         if (!compact && time !== previous) {
           target.append(node("h3",time));
-          if (time === "Unscheduled") target.append(node("p","The record doesn’t confirm a time for this day. Check the directions with your pharmacist."));
+          if (!/^\d/.test(time)) target.append(node("p","The record doesn’t confirm a time for this day. Check the directions with your pharmacist."));
           previous = time;
         }
         const row = node("article",null,"slot");
-        if (compact) row.append(node("b",time === "Unscheduled" ? "Unscheduled · Check timing" : time));
+        if (compact) row.append(node("b",/^\d/.test(time)?"Recorded time · "+time:time));
         row.append(detailLink(rx,medicine(rx).name));
         if (compact) {
           const dl=node("dl");
@@ -936,8 +1008,75 @@
     // This catalog is local. No search terms or record identifiers are sent externally.
     const drugURL = "https://medlineplus.gov/druginformation.html";
     const safetyURL = "https://medlineplus.gov/medicines.html";
+    const glossary={
+      BID:"Twice a day. This does not specify clock times.",
+      TID:"Three times a day.", QID:"Four times a day.", PRN:"As needed, according to the prescribed instructions.",
+      PO:"By mouth.", "Extended release":"A formulation designed to release medicine over a longer period.",
+      "Immediate release":"A formulation that releases medicine without a deliberate delay.",
+      "Generic medication":"A medicine with the same active ingredient as its corresponding brand product.",
+      "Brand-name medication":"A medicine sold under a manufacturer’s trade name.",
+      "Active ingredient":"The part of a medicine that produces its intended effect.",
+      Strength:"How much active ingredient is in a unit of medicine.",
+      Dose:"How much medicine is prescribed at one time.",
+      Route:"How medicine enters the body, such as by mouth or through the skin.",
+      Frequency:"How often a dose is prescribed.",
+      Contraindication:"A circumstance that can make a medicine or procedure unsafe.",
+      "Medication reconciliation":"Comparing medication lists and reported use with a care professional to clarify differences."
+    };
+    function searchExtras(target,query,area) {
+      if (area==="all" && query) {
+        const tools=Object.entries(toolsList).filter(([k,[name,desc]])=>(name+" "+desc+" "+k).toLowerCase().includes(query));
+        if (tools.length) {
+          target.append(node("h2","My Care tools"));
+          group(target,...tools.map(([k,[name]])=>link(name,k)));
+        }
+      }
+      if (area!=="glossary" && !(area==="all" && query)) return;
+      const pairs=Object.entries(glossary).filter(p=>p.join(" ").toLowerCase().includes(query));
+      if (pairs.length) {
+        target.append(node("h2","Medication glossary"),node("p","General meanings only. Abbreviations can be ambiguous. Confirm your instructions with your care team."));
+        for (const [word,description] of pairs) target.append(disclosure(word,description));
+      }
+    }
+    function recommendations() {
+      const rows=activeOrders(), suggestions=[], why=[];
+      if (rows.length>1) {suggestions.push(resources[1]);why.push("multiple active orders");}
+      if (rows.some(rx=>instructions(rx).some(d=>d.asNeededBoolean||d.asNeededCodeableConcept))) {
+        suggestions.push(resources.find(r=>r[1]==="Understanding PRN"));why.push("as-needed instructions");
+      }
+      if (rows.some(rx=>instructions(rx).some(d=>directions(d)===missing))) {
+        suggestions.push(resources[6]);why.push("missing instructions");
+      }
+      if (differences().length) {suggestions.push(resources.find(r=>r[0]==="reconcile"));why.push("a difference you reported");}
+      byId("why").textContent=why.length?"Suggested because of "+why.join(", ")+".":"General guides to understanding your prescriptions.";
+      byId("recommended").replaceChildren(...(suggestions.length?suggestions:[resources[1],resources[3],resources[0]]).map(r=>resource(r)));
+    }
+    function historyView() {
+      container.append(link("← My medications","medications"),node("h1","Prescription history"),
+        node("p","Dates show when a request was written and any timing bounds. They do not establish actual use or when treatment stopped."));
+      if (pending(container)) return;
+      if (!prescriptions.length) container.append(node("p","No prescriptions returned."));
+      const rows=[...prescriptions].sort((a,b)=>(Date.parse(b.authoredOn)||0)-(Date.parse(a.authoredOn)||0));
+      for (const rx of rows) {
+        const item=card(medicine(rx).name,statusText(rx.status));
+        item.classList.add("history");
+        item.append(node("p","Authored — "+(clean(rx.authoredOn)||missing)));
+        for (const d of instructions(rx)) {
+          const bounds=d.timing?.repeat?.boundsPeriod;
+          item.append(node("p","Documented start — "+(clean(bounds?.start)||missing)+"\nDocumented end — "+(clean(bounds?.end)||missing)));
+        }
+        item.append(detailLink(rx,"View details"));
+        container.append(item);
+      }
+    }
+    function contextual(target,rx) {
+      group(target,action("Ask a question",()=>openCare("connect",rx)),
+        action("Report a concern",()=>openCare("concerns",rx)),
+        action("Review this medication",()=>openCare("review",rx)),
+        action("Add to appointment preparation",()=>openCare("visit",rx)));
+    }
     const topics = {all:"All topics",drug:"Drug information",articles:"Articles",safety:"Medication safety",effects:"Side effects",
-      taking:"Taking medications",labels:"Prescription labels",wellness:"Wellness",faq:"FAQs",questions:"Care team questions"};
+      taking:"Taking medications",glossary:"Glossary",afford:"Affordability",reconcile:"Medication reconciliation",prepare:"Preparing for appointments",communicate:"Communicating with providers",otc:"OTC & supplements",labels:"Understanding prescriptions",wellness:"Wellness",faq:"FAQs",questions:"Care team questions"};
     const resources = [
       ["labels","How to read a prescription label","Find the medicine name, strength, directions and pharmacy phone number. Ask about abbreviations you don’t recognize.","FDA","https://www.fda.gov/drugs/resources-you-drugs"],
       ["safety","Keep a medication list","Include prescriptions, over-the-counter products and supplements. Share the list with your pharmacist.","MedlinePlus",safetyURL],
@@ -951,7 +1090,13 @@
       ["faq","What if my label and this app disagree?","Contact your pharmacist or prescriber to clarify the instructions before relying on either version."],
       ["faq","What is the difference between strength and dose?","Strength describes how much drug is in a unit of medicine. Dose describes how much you are prescribed at one time."],
       ["effects","Finding side effect information","Find the guide for your exact medication and formulation. Ask a pharmacist which symptoms to watch for and when to seek help.","MedlinePlus","https://medlineplus.gov/drugreactions.html"],
-      ["faq","Does an active prescription mean I took it?","No. ClearScript shows prescriptions. It does not record or verify doses taken."]
+      ["faq","Does an active prescription mean I took it?","No. ClearScript shows prescriptions. It does not record or verify doses taken."],
+      ["afford","Discussing medication costs","Ask your pharmacist about coverage and lower-cost options to discuss with your prescriber.","FDA","https://www.fda.gov/drugs/generic-drugs"],
+      ["reconcile","Prepare a medication review","Bring your list and note any differences in what you take. Ask your care team to review them with you.","MedlinePlus",safetyURL],
+      ["prepare","Before your appointment","List your most important questions and bring your current labels.","MedlinePlus","https://medlineplus.gov/talkingwithyourdoctor.html"],
+      ["communicate","Describe a concern","Describe what you noticed, when it began and what you want to ask. Avoid assuming the cause.","MedlinePlus","https://medlineplus.gov/talkingwithyourdoctor.html"],
+      ["otc","Remember nonprescription products","Include vitamins, supplements and over-the-counter products when discussing your medication list.","MedlinePlus","https://medlineplus.gov/dietarysupplements.html"],
+      ["taking","Understanding PRN","PRN generally means as needed. Ask your pharmacist to confirm the exact directions and limits on your prescription.","MedlinePlus",safetyURL]
     ];
     function external(text,url) {
       const a = node("a",text + " ↗");
@@ -984,7 +1129,7 @@
       svg.setAttribute("viewBox","0 0 140 100");
       svg.setAttribute("aria-hidden","true");
       svg.innerHTML='<g stroke="currentColor" stroke-width="4" fill="var(--card)" stroke-linejoin="round" stroke-linecap="round">' +
-        '<path d="M14 22h12m-6-6v12m93 45h14m-7-7v14"/>' + drawings[key] + '</g>';
+        '<path d="M14 22h12m-6-6v12m93 45h14m-7-7v14"/>' + (drawings[key] || drawings.labels) + '</g>';
       art.append(svg);
       return art;
     }
@@ -1015,16 +1160,19 @@
         }
         if (found.childElementCount) target.append(node("h2","Your prescriptions"),found);
       }
+      searchExtras(target,query,area);
       const articles = resources.filter(([key,title,desc,source]) =>
         (area === "all" || area === key || (area === "articles" && ["labels","safety","taking","wellness","effects"].includes(key))) &&
         [topics[key],title,desc,source].join(" ").toLowerCase().includes(query));
       if (articles.length) {
         const grid=node("div",null,"grid");
-        for (const entry of articles) {
+        for (const entry of articles.filter(r=>r[0]!=="faq")) {
           if (home || byId("featured").hidden || entry !== resources[0]) grid.append(resource(entry));
         }
-        target.append(node("h2","Education & FAQs"),grid);
-      } else target.append(node("p","No matching topics in the local library."));
+        if (grid.childElementCount) target.append(node("h2","Educational guides"),grid);
+        const faqs=articles.filter(r=>r[0]==="faq");
+        if (faqs.length) target.append(node("h2","Frequently asked questions"),...faqs.map(r=>resource(r)));
+      } else if (!target.childElementCount) target.append(node("p","No matching topics in the local library."));
       if (query || area === "drug") target.append(external("Search the external MedlinePlus drug directory",drugURL));
     }
     for (const [key,text] of Object.entries(topics)) {
@@ -1039,7 +1187,7 @@
     byId("lookup").oninput=() => results(true);
     byId("library").oninput=() => results(false);
     byId("featured").append(resource(resources[0],true));
-    byId("recommended").append(resource(resources[1]),resource(resources[3]),resource(resources[0]));
+
 
     // Keep links local to this session. No prescription identifiers appear in URLs.
     const keys = new Map();
@@ -1052,7 +1200,8 @@
       const info=medicine(rx);
       const med=contained(rx,clean(rx.medicationReference?.reference),"Medication");
       const article=card(info.name,statusText(rx.status));
-      if (rx.doNotPerform) article.append(node("b","This request says not to take this medication."));
+      if (rx.doNotPerform) article.append(node("b","This record is marked do not perform."));
+      if (!isOrder(rx)) article.append(node("p","Request intent — "+statusText(rx.intent)+". Not scheduled as an order."));
       const dl=node("dl");
       const strengths=list(med?.ingredient).map(i => {
         const ratio=i?.strength;
@@ -1085,9 +1234,18 @@
         article.append(fields);
       }
       if (!full) {
-        const link=detailLink(rx,"Learn More →");
-        link.setAttribute("aria-label","Learn More about " + info.name);
-        article.append(link);
+        const link=detailLink(rx,"View details →");
+        link.setAttribute("aria-label","View details for " + info.name);
+        const options=node("details");
+        options.append(node("summary","Prescription information & actions"));
+        const more=node("dl");
+        field(more,"Prescribed",clean(rx.authoredOn));
+        field(more,"Prescribed by",clean(rx.requester?.display));
+        field(more,"Purpose",purpose(rx));
+        field(more,"Intent",statusText(rx.intent));
+        options.append(more,detailLink(rx,"Learn about medication"));
+        contextual(options,rx);
+        article.append(link,options);
       }
       return article;
     }
@@ -1101,8 +1259,10 @@
       const info=medicine(rx);
       byId("detail").querySelector("h1").textContent="All about " + info.name;
       const url=info.rxnorm ? "https://connect.medlineplus.gov/application?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.c=" + info.rxnorm + "&informationRecipient.languageCode.c=en" : drugURL;
+      contextual(target,rx);
       target.append(node("h2","Your prescription"),prescription(rx,true),node("h2","General medication education"),
         node("p","These resources are general information. Your recorded directions appear above."),
+        link("Understand common prescription terms","explore/glossary"),
         node("h3","Trusted external drug information"),
         external(info.rxnorm ? "Learn more on MedlinePlus" : "Browse the MedlinePlus drug directory",url),
         disclosure("What is this medication?","Use the name and strength above to find the matching drug guide on MedlinePlus. Your pharmacist can confirm the exact product."),
@@ -1123,28 +1283,448 @@
         const rows=prescriptions.filter(rx => rx.status === "active");
         active.append(node("p",rows.length + (rows.length === 1 ? " active prescription" : " active prescriptions")));
       }
+      recommendations();
       results(true);
       results(false);
       if (!byId("detail").hidden) detail(location.hash.split("/")[1]);
     }
 
+    // The clinical cache and all patient input belong to one authorized page instance.
+    const records = new Map(), states = new Map(), reviews = new Map();
+    const extras = [], concerns = [], reports = new Map();
+    const visit = {checks:{}, questions:{}, selected:new Set(), flags:new Set(), notes:{}, sections:{}};
+    const pass = {sections:{}};
+    let draft={}, concernDraft={}, editing=null, extraDraft={}, currentReview=null;
+    let authorized=null, patientId="", server="", ended=false;
+    const toolsList = {
+      connect:["Care Connect","Draft a message for your care team.","questions"],
+      visit:["Visit Ready","Plan your visit and collect questions.","taking"],
+      review:["Medication Review","Compare your prescriptions with what you take.","drug"],
+      pass:["MedPass","Choose what goes into a portable health summary.","labels"],
+      concerns:["My Concerns","Keep temporary notes for your next conversation.","safety"]
+    };
+    const temporary="Your entries are unverified and stay in this tab. Reloading, leaving the app or signing out clears them. Nothing is written to your health record.";
+    const emergency="This tool is not monitored or for emergencies. For an emergency, call your local emergency number.";
+    const privacy="Contains health information. Review before sharing. ClearScript cannot control copies, downloads or printed pages.";
+    const draftNotice="This is a message draft. ClearScript has not sent it to your healthcare provider. Review it before sharing through your patient portal or another appropriate communication channel.";
+    const container=byId("workspace");
+    function link(text,page) {
+      const a=node("a",text);
+      a.href="#"+page;
+      return a;
+    }
+    function action(text,fn,primary=false) {
+      const b=node("button",text,primary?"primary":"");
+      b.type="button";
+      b.onclick=()=>{if (contextOK()) fn();};
+      return b;
+    }
+    function group(parent,...children) {
+      const row=node("div",null,"actions");
+      row.append(...children);
+      parent.append(row);
+      return row;
+    }
+    function carePanel(parent,title) {
+      const box=node("section",null,"panel");
+      box.append(node("h2",title));
+      parent.append(box);
+      return box;
+    }
+    // Native controls with wrapping labels. Values never enter the route or HTML markup.
+    function input(parent,obj,key,title,type="text",choices=[],change=null) {
+      const wrap=node("label",title);
+      const control=node(type==="area"?"textarea":type==="select"?"select":"input");
+      control.autocomplete="off";
+      control.spellcheck=false;
+      if (type==="select") {
+        for (const [value,text] of choices) control.add(new Option(text,value));
+      } else if (type!=="area") control.type=type;
+      if (type==="checkbox") {
+        wrap.className="choice";
+        control.checked=!!obj[key];
+        wrap.prepend(control);
+      } else {
+        control.value=obj[key] ?? choices[0]?.[0] ?? "";
+        wrap.append(control);
+      }
+      control.addEventListener("input",()=>{
+        obj[key]=type==="checkbox"?control.checked:control.value;
+        if (!control.classList.contains("preview") && obj!==visit.checks) invalidate();
+        if (change) change(obj[key]);
+        for (const detail of container.querySelectorAll(".source-preview[open]")) detail.updateText();
+      });
+      parent.append(wrap);
+      return control;
+    }
+    function check(parent,obj,key,title,fn) {
+      return input(parent,obj,key,title,"checkbox",[],fn);
+    }
+    function selectItem(parent,set,key,title) {
+      check(parent,{include:set.has(key)},"include",title,on=>on?set.add(key):set.delete(key));
+    }
+    function invalidate() {
+      const savedMessage=reports.get("message");
+      reports.clear();
+      if (savedMessage && location.hash!=="#connect") reports.set("message",savedMessage);
+      byId("paper").replaceChildren();
+      container.querySelector(".output")?.replaceChildren();
+    }
+    function rxByKey(key) {return prescriptions.find(rx=>keys.get(rx)===key);}
+    function rxTitle(rx) {
+      return medicine(rx).name+" · "+statusText(rx.status)+(rx.authoredOn?" · "+dateLabel(clean(rx.authoredOn)):"");
+    }
+    function rxText(rx) {
+      return [rxTitle(rx), "Intent — "+statusText(rx.intent),rx.doNotPerform?"Do not perform this order":"",
+        ...instructions(rx).map(d=>"Dose — "+doseText(d)+"\nRoute — "+(label(d.route)||missing)+"\nTiming — "+frequency(d)+"\nInstructions — "+directions(d))].filter(Boolean).join("\n");
+    }
+    function chooseRx(parent,obj) {
+      const note=node("p");
+      const update=key=>{
+        const rx=rxByKey(key);
+        note.textContent=rx?"Documented prescription\n"+rxText(rx):"";
+      };
+      input(parent,obj,"rx","Related prescription","select",[["","General medication question"],...prescriptions.map(rx=>[keys.get(rx),rxTitle(rx)])],update);
+      update(obj.rx);
+      parent.append(note);
+      if (medState!=="ready") pending(parent);
+    }
+
+    // Preview first. Export only the visible, editable text, never a resource or SDK object.
+    function report(parent,id,title,build) {
+      const host=node("div",null,"output");
+      parent.append(node("p",privacy,"notice"),action("Preview "+title,()=>{
+        const body=build();
+        if (!body) {
+          host.replaceChildren(node("p","Select information to include first."));
+          host.firstChild.setAttribute("role","alert");
+          return;
+        }
+        reports.set(id,{text:body});
+        display(true);
+      },true),host);
+      function display(focus) {
+        const data=reports.get(id);
+        if (!data) return;
+        host.replaceChildren();
+        const preview=input(host,data,"text","Editable preview","area");
+        preview.className="preview";
+        const status=node("p");
+        status.setAttribute("role","status");
+        function exportText(){
+          return "ClearScript · "+title+"\nPrivate health information · "+new Date().toLocaleString()+"\n"+data.text;
+        }
+        function printText() {
+          const paper=byId("paper");
+          paper.replaceChildren();
+          for (const [i,line] of exportText().split("\n").entries()) {
+            paper.append(node(!i?"h1":line.startsWith("## ")?"h2":"p",line.replace(/^## /,"")));
+          }
+          window.print();
+        }
+        group(host,action("Copy",async()=>{
+          try {await navigator.clipboard.writeText(exportText());status.textContent="Copied to your clipboard.";}
+          catch {preview.select();status.textContent="Use your device’s Copy command on the selected preview.";}
+        }),action("Download text",()=>{
+          const url=URL.createObjectURL(new Blob([exportText()],{type:"text/plain;charset=utf-8"}));
+          const a=node("a");a.href=url;a.download="ClearScript-"+id+".txt";a.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }),action("Print / Save as PDF",printText));
+        host.append(status);
+        if (focus) preview.focus();
+      }
+      display(false);
+    }
+    window.addEventListener("afterprint",()=>byId("paper").replaceChildren());
+
+    const issues=["General medication question","Side effects","Refill request","Dosage clarification","Medication affordability","Medication effectiveness concerns","Incorrect medication record","Difficulty following instructions","Medication availability","Starting or stopping medication"];
+    function lines(obj,fields) {
+      return Object.entries(fields).filter(([key])=>clean(obj[key])).map(([key,label])=>label+" — "+clean(obj[key])).join("\n");
+    }
+    function connect() {
+      container.append(node("p",draftNotice,"notice"),node("p",emergency));
+      const form=carePanel(container,"What would you like to discuss?");
+      chooseRx(form,draft);
+      input(form,draft,"issue","Topic","select",issues.map(v=>[v,v]));
+      input(form,draft,"details","Additional details","area");
+      input(form,draft,"onset","When did this begin?");
+      input(form,draft,"symptoms","Symptoms or difficulties","area");
+      input(form,draft,"questions","Questions for your care team","area");
+      report(container,"message","message",()=>{
+        const rx=rxByKey(draft.rx);
+        const context=rx?["Documented prescription — "+medicine(rx).name,
+          ...instructions(rx).map(d=>doseText(d)).filter(d=>d!==missing).map(v=>"Dose — "+v),
+          rx.authoredOn?"Prescribed — "+dateLabel(clean(rx.authoredOn)):""].filter(Boolean).join("\n"):"";
+        const text=lines(draft,{details:"Details",onset:"Began",symptoms:"Symptoms or difficulties",questions:"Questions"});
+        return ["Hello,","I’d like to discuss the following topic with you — "+(draft.issue||issues[0])+".",context,
+          text?"My report (unverified)\n"+text:"","Could you help me understand the next steps? Thank you."].filter(Boolean).join("\n\n");
+      });
+      group(container,action("Start a new message",()=>{draft={};invalidate();openCare("connect");}));
+    }
+    const responses=["I have not reviewed this medication","I take this as recorded","I take this differently","I am not currently taking this","I am unsure"];
+    const useFields={dose:"Reported dose",frequency:"Reported frequency",why:"Reason or uncertainty",notes:"Notes"};
+    const different=r=>Number(r?.answer)>=2;
+    function differences() {return [...reviews].filter(([,r])=>different(r));}
+    function reviewLine(rx,r) {
+      return [rxTitle(rx),responses[r?.answer||0],different(r)?lines(r,useFields):""].filter(Boolean).join("\n");
+    }
+    function extraText(item) {return lines(item,{name:"Product",...useFields});}
+    function progress() {
+      const count=[...reviews.values()].filter(r=>Number(r.answer)>0).length;
+      const done=Object.values(visit.checks).filter(Boolean).length;
+      const a="Medication review · "+count+" of "+prescriptions.length+" reviewed";
+      const b="Visit preparation · "+done+" of 6 steps complete";
+      if (byId("review-progress")) byId("review-progress").textContent=a;
+      if (byId("visit-progress")) byId("visit-progress").textContent=b;
+      byId("session-progress").textContent=[reviews.size||extras.length?a:"",Object.keys(visit.checks).length||visit.selected.size||visit.flags.size||visit.provider||visit.date||visit.purpose||visit.custom||Object.values(visit.questions).some(Boolean)?b:""].filter(Boolean).join(" · ");
+    }
+    function openCare(page,rx) {
+      if (rx) {
+        const key=keys.get(rx);
+        if (page==="connect") {reports.delete("message");draft={rx:key};}
+        if (page==="concerns") {concernDraft={rx:key};editing=null;}
+        if (page==="review") currentReview=rx;
+        if (page==="visit") {visit.selected.add(rx);visit.sections.concerns=true;}
+        invalidate();
+      }
+      if (location.hash==="#"+page) route();
+      else location.hash=page;
+    }
+    function sendToDraft(rx,details,issue) {
+      draft={rx:rx?keys.get(rx):"",details,issue};
+      invalidate();reports.delete("message");openCare("connect");
+    }
+    function review() {
+      container.append(node("p","Your responses do not change your health record. Review medication discrepancies with your healthcare professional.","notice"),
+        node("p","Patient-reported use is unverified. It does not establish adherence."));
+      const meter=node("p");meter.id="review-progress";meter.setAttribute("role","status");container.append(meter);
+      if (pending(container)) return;
+      if (!prescriptions.length) container.append(node("p","No prescriptions were returned. You can still list other products."));
+      const ordered=currentReview?[currentReview,...prescriptions.filter(r=>r!==currentReview)]:prescriptions;
+      for (const rx of ordered) {
+        const box=node("details"), r=reviews.get(rx)||{};
+        box.open=rx===currentReview || (!currentReview && rx===prescriptions[0]);
+        const heading=node("summary",rxTitle(rx));
+        box.append(heading,node("p","Documented in your record\n"+rxText(rx)));
+        const more=node("div");
+        input(box,r,"answer","How does this compare with your use?","select",responses.map((v,i)=>[String(i),v]),()=>{
+          reviews.set(rx,r);
+          more.hidden=!different(r);
+          if (!different(r)) {visit.flags.delete(rx);more.querySelector("input[type=checkbox]").checked=false;}
+          progress();
+        });
+        for (const [k,label] of Object.entries(useFields)) input(more,r,k,label);
+        selectItem(more,visit.flags,rx,"Include this difference in Visit Ready");
+        group(more,action("Draft a message",()=>sendToDraft(rx,reviewLine(rx,r),"Incorrect medication record")));
+        more.hidden=!different(r);
+        box.append(more);container.append(box);
+      }
+      currentReview=null;
+      const extra=carePanel(container,"Additional medicines & supplements");
+      extra.append(node("p","Patient-reported and unverified. Include OTC products, vitamins or supplements."));
+      for (const item of extras) {
+        const row=node("article");row.append(node("p",extraText(item)));
+        group(row,action("Edit",()=>{extraDraft={...item,original:item};openCare("review");}),
+          action("Remove",()=>{extras.splice(extras.indexOf(item),1);extraDraft={};invalidate();openCare("review");}));
+        extra.append(row);
+      }
+      const name=input(extra,extraDraft,"name","Product name (required)");
+      name.required=true;
+      for (const k of ["dose","frequency","notes"]) input(extra,extraDraft,k,useFields[k]);
+      group(extra,action(extraDraft.original?"Save product":"Add product",()=>{
+        if (!clean(name.value)) {name.setCustomValidity("Enter a product name.");name.reportValidity();return;}
+        if (extraDraft.original) Object.assign(extraDraft.original,{name:extraDraft.name,dose:extraDraft.dose,frequency:extraDraft.frequency,notes:extraDraft.notes});
+        else extras.push(extraDraft);
+        extraDraft={};invalidate();openCare("review");
+      }));
+      name.oninput=()=>name.setCustomValidity("");
+      group(container,link("Visit Ready","visit"));
+      const groups=carePanel(container,"Reconciliation summary");
+      for (const key of ["Reviewed without reported discrepancies","Patient-reported discrepancies","Patient-reported additional medications","Unreviewed medications"]) {
+        check(groups,reviewSections,key,key);
+      }
+      report(container,"review","review summary",()=>{
+        const values=[prescriptions.filter(rx=>reviews.get(rx)?.answer==="1").map(rx=>rxTitle(rx)),
+          differences().map(pair=>reviewLine(...pair)),extras.map(extraText),prescriptions.filter(rx=>!Number(reviews.get(rx)?.answer)).map(rx=>rxTitle(rx))];
+        const body=Object.keys(reviewSections).map((key,i)=>reviewSections[key]?"## "+key+"\n"+(values[i].join("\n\n")||"No entries in this group."):"").filter(Boolean);
+        return body.length?"Prescription names from the EHR. Responses are self-reported and unverified.\n"+body.join("\n\n"):"";
+      });
+    }
+    const reviewSections={"Reviewed without reported discrepancies":true,"Patient-reported discrepancies":true,"Patient-reported additional medications":true,"Unreviewed medications":true};
+    const concernFields={description:"Concern or symptom",date:"Date and time entered",onset:"Approximate onset",severity:"Severity in your words",notes:"Additional notes",questions:"Questions for the care team"};
+    function concernText(item) {
+      const rx=rxByKey(item.rx);
+      return (rx?"Related prescription — "+medicine(rx).name+"\n":"")+lines(item,concernFields);
+    }
+    function journal() {
+      container.append(node("p",emergency,"notice"),node("p","These patient-reported notes do not establish a medication reaction."));
+      const form=carePanel(container,editing?"Edit concern":"Add a concern");
+      chooseRx(form,concernDraft);
+      const desc=input(form,concernDraft,"description","Concern or symptom (required)","area");
+      desc.required=true;
+      desc.oninput=()=>desc.setCustomValidity("");
+      for (const key of ["date","onset","severity","notes","questions"]) {
+        input(form,concernDraft,key,concernFields[key],key==="date"?"datetime-local":key==="notes"||key==="questions"?"area":"text");
+      }
+      function reset() {editing=null;concernDraft={};invalidate();openCare("concerns");}
+      group(form,action(editing?"Save changes":"Add concern",()=>{
+        if (!clean(desc.value)) {desc.setCustomValidity("Describe the concern first.");desc.reportValidity();return;}
+        if (editing) Object.assign(editing,concernDraft);
+        else concerns.push(concernDraft);
+        reset();
+      },true),action("Clear form",reset));
+      const saved=carePanel(container,"My reported concerns");
+      if (!concerns.length) saved.append(node("p","No concerns added in this session."));
+      for (const item of concerns) {
+        const row=node("article");
+        row.append(node("p",concernText(item)));
+        check(row,item,"share","Include in concerns export");
+        selectItem(row,visit.flags,item,"Include in Visit Ready");
+        group(row,action("Edit",()=>{editing=item;concernDraft={...item};openCare("concerns");}),
+          action("Delete",()=>{concerns.splice(concerns.indexOf(item),1);visit.flags.delete(item);reset();}),
+          action("Draft a message",()=>sendToDraft(rxByKey(item.rx),concernText(item),issues[0])));
+        saved.append(row);
+      }
+      if (concerns.length) report(saved,"concerns","selected concerns",()=>{
+        const picked=concerns.filter(c=>c.share);
+        return picked.length?"Patient-reported concerns · unverified\n"+picked.map(concernText).join("\n\n"):"";
+      });
+    }
+
+    // Compose human-readable sections only from selected fields, never raw FHIR objects.
+    const questions=["Do I still need all my current medications?","Can you explain how I should take this medication?",
+      "Are there more affordable alternatives?","What should I do if I miss a dose?","Which side effects should I discuss with you?",
+      "Are my recorded prescriptions up to date?","Should I discuss any OTC medications or supplements with you?"];
+    const checklist=["Review current prescriptions","Review documented allergies","Review relevant health conditions",
+      "Identify medication concerns","Prepare questions","Review the final visit summary"];
+    const appointment={date:"Appointment date",provider:"Provider",purpose:"Appointment purpose"};
+    function prepare() {
+      const appt=carePanel(container,"Your appointment");
+      appt.append(node("p","Optional details you enter here are not retrieved from the EHR."));
+      for (const [key,title] of Object.entries(appointment)) input(appt,visit,key,title,key==="date"?"date":"text");
+      const steps=carePanel(container,"Preparation checklist");
+      const meter=node("p");meter.id="visit-progress";meter.setAttribute("role","status");steps.append(meter);
+      checklist.forEach((text,i)=>check(steps,visit.checks,i,text,progress));
+      group(steps,link("Review medicines","review"),link("Check allergies & conditions","account"));
+      const notes=carePanel(container,"What would you like to discuss?");
+      if (!pending(notes)) for (const rx of prescriptions) {
+        const item=node("details");
+        item.open=visit.selected.has(rx);
+        item.append(node("summary",rxTitle(rx)));
+        selectItem(item,visit.selected,rx,"Include this prescription for discussion");
+        input(item,visit.notes,keys.get(rx),"My concern or question","area",[],v=>{
+          if (clean(v)) {visit.selected.add(rx);item.querySelector("input").checked=true;}
+        });
+        notes.append(item);
+      }
+      for (const [rx,r] of differences()) selectItem(notes,visit.flags,rx,"Include difference — "+reviewLine(rx,r));
+      for (const item of concerns) selectItem(notes,visit.flags,item,"Include concern — "+concernText(item));
+      if (draft.details||draft.questions||draft.symptoms||draft.onset) check(notes,visit,"useDraft","Include my Care Connect notes");
+      group(notes,link("My Concerns","concerns"),link("Care Connect","connect"));
+      const ask=carePanel(container,"Questions for your provider");
+      questions.forEach(q=>check(ask,visit.questions,q,q));
+      input(ask,visit,"custom","Other questions","area");
+      summaryControls(visit,true);
+    }
+    function clinical(type,read) {
+      switch(states.get(type)) {
+        case "ready": return read(records.get(type)) || "No matching records returned. Information may be incomplete.";
+        case "failed": return "Unavailable — the record request failed.";
+        default: return "Unavailable — still loading.";
+      }
+    }
+    function summaryControls(model,isVisit) {
+      const box=carePanel(container,"Choose what to include");
+      box.append(node("p","Review each section before sharing. Empty allergy results do not rule out allergies. Retry unavailable data in Profile or My Medications."));
+      const parts=[];
+      function add(key,title,type,value,initial=true) {
+        const source=type?"EHR · "+type:"Patient-reported · unverified";
+        const read=()=>type?clinical(type,value):value();
+        if (model.sections[key]===undefined) model.sections[key]=initial;
+        const item=node("div");
+        check(item,model.sections,key,title);
+        const show=disclosure(source,read() || "No entries selected.");
+        show.classList.add("source-preview");
+        show.updateText=()=>{show.querySelector("p").textContent=read()||"No entries selected.";};
+        show.ontoggle=()=>{show.querySelector("p").textContent=read()||"No entries selected.";};
+        item.append(show);box.append(item);
+        parts.push({key,title,source,read});
+      }
+      add("name","Name","Patient",()=>byId("name").textContent);
+      add("demographics","Birth date, age and gender","Patient",()=>["birth","age","gender"].map((k,i)=>["Date of birth","Age","Gender"][i]+" — "+byId(k).textContent).join("\n"),false);
+      if (isVisit) add("appointment","Appointment details",null,()=>lines(visit,appointment));
+      add("current","Current prescriptions","MedicationRequest",rows=>rows.filter(rx=>rx.status==="active").map(rxText).join("\n\n"));
+      add("allergy","Allergies and reactions","AllergyIntolerance",()=>Array.from(byId("allergy-list").children).map(a=>Array.from(a.querySelectorAll("h3,.badge,dd")).map(n=>n.textContent).join(" · ")).join("\n"));
+      add("conditions","Health conditions","Condition",rows=>rows.map(c=>(label(c.code)||missing)+" · "+clinicalStatus(c)).join("\n"),false);
+      for (const [code,title] of metrics) {
+        add(code,title,"Observation",rows=>{
+          const row=rows.find(r=>matches(r,code));
+          const {reading,date}=code===panel?pressure(rows):{reading:quantity(row),date:timestamp(row)};
+          return reading?reading.value+" "+(reading.unit||missing)+" · "+(date?dateLabel(date):missing):missing;
+        },false);
+      }
+      if (isVisit) {
+        add("concerns","Selected concerns",null,()=>[
+          ...[...visit.selected].map(rx=>medicine(rx).name+" — "+(clean(visit.notes[keys.get(rx)])||"For discussion")),
+          ...concerns.filter(c=>visit.flags.has(c)).map(concernText),
+          visit.useDraft?concernText(draft)+"\n"+lines(draft,{details:"Details",symptoms:"Symptoms or difficulties"}):""
+        ].filter(Boolean).join("\n\n"));
+        add("questions","Questions",null,()=>[...questions.filter(q=>visit.questions[q]),clean(visit.custom)].filter(Boolean).join("\n"));
+      }
+      add("diff","Medication differences"+(isVisit?" selected above":""),null,()=>differences().filter(([rx])=>!isVisit||visit.flags.has(rx)).map(pair=>reviewLine(...pair)).join("\n\n"),isVisit);
+      add("extras","Additional products",null,()=>extras.map(extraText).join("\n"),false);
+      report(container,isVisit?"visit":"medpass",isVisit?"visit summary":"health summary",()=>{
+        const selected=parts.filter(p=>model.sections[p.key]);
+        return selected.length?["Personal summary · not an official clinical document or IPS",
+          "Generated "+new Date().toLocaleString()+" · SMART sandbox records may be incomplete. Prescriptions do not establish actual use.",
+          ...selected.map(p=>"## "+p.title+"\n"+p.source+"\n"+(p.read()||"No entries selected."))].join("\n\n"):"";
+      });
+    }
+    function renderCare(page) {
+      container.replaceChildren();
+      if (page==="history") {historyView();return;}
+      if (page==="care") {
+        container.append(node("h1","Your health. Your voice."),node("p","Prepare for appointments, organize medication concerns, and share information with your care team."));
+        const tools=node("div",null,"tools");
+        for (const [id,[title,desc,art]] of Object.entries(toolsList)) {
+          const a=link("",id), copy=node("div");
+          copy.append(node("strong",title),node("small",desc));
+          a.append(cover(art,""),copy);tools.append(a);
+        }
+        container.append(tools,node("p",temporary,"notice"));
+      } else {
+        container.append(link("← My Care","care"),node("h1",toolsList[page][0]),node("p",temporary));
+        if (page==="connect") connect();
+        if (page==="review") review();
+        if (page==="visit") prepare();
+        if (page==="concerns") journal();
+        if (page==="pass") {
+          container.append(node("p","MedPass makes a local personal summary. It is not a validated International Patient Summary. Secure SMART Health Links and QR sharing are planned, not available.","notice"));
+          summaryControls(pass,false);
+        }
+      }
+      progress();
+    }
+
     // Navigate between views without reloading the SMART session.
     function route() {
-      if (byId("home-content").hidden) return;
+      if (byId("home-content").hidden || !contextOK()) return;
       const [page,key]=location.hash.slice(1).split("/");
-      const view = ["home","medications","schedule","detail","explore","account","settings"].includes(page) ? page : "home";
+      const workflow=page==="care" || Object.hasOwn(toolsList,page) || page==="history";
+      const view = workflow ? "workspace" : ["home","medications","schedule","detail","explore","account","settings"].includes(page) ? page : "home";
       for (const el of document.querySelectorAll(".view")) el.hidden=el.id !== view;
-      for (const a of document.querySelectorAll("nav a")) {
-        if (a.hash === "#" + (view === "detail" ? "medications" : view)) a.setAttribute("aria-current","page");
+      for (const a of document.querySelectorAll("nav a,.account-links a")) {
+        if (a.hash === "#" + (view === "detail" || page==="history" ? "medications" : workflow ? "care" : view)) a.setAttribute("aria-current","page");
         else a.removeAttribute("aria-current");
       }
+      if (workflow) renderCare(page); else container.replaceChildren();
       if (view === "explore") {
         topic=Object.hasOwn(topics,key) ? key : "all";
         byId("library").value="";
         applyTopic();
       }
       if (view === "detail") detail(key);
-      if (view === "home") refresh();
+      if (view === "home") {refresh(); progress();}
       const heading=byId(view).querySelector("h1");
       document.title="ClearScript — " + (view === "home" ? "Home" : view === "detail" ? "Medication details" : heading.textContent);
       heading.tabIndex=-1;
@@ -1184,6 +1764,7 @@
     function updateConditions(state, rows = []) {
       conditions = new Map(rows.map(row => [row.id, label(row.code)]));
       conditionState = state;
+      if (medState==="ready") showMedications();
       for (const [rx, dd] of purposeFields) dd.textContent = purpose(rx);
     }
 
@@ -1193,20 +1774,75 @@
       Condition:"your conditions", Observation:"your readings"
     };
 
-    // Fetch every page for this patient. Never treat a failed search as an empty list.
-    async function search(client, type) {
-      const id = client.patient.id;
-      const query = new URLSearchParams({patient:id});
-      if (type === "Observation") query.set("code", codes.map(code => "http://loinc.org|" + code).join(","));
-      const results = await client.request(type + "?" + query, {flat:true, pageLimit:0});
-      if (!Array.isArray(results) || results.some(r => r?.resourceType === "OperationOutcome" &&
-        list(r.issue).some(i => ["error","fatal"].includes(i?.severity)))) throw new Error();
-      return results.filter(row => {
-        if (row?.resourceType !== type || !included(row)) return false;
-        const ref = (row.subject || row.patient)?.reference;
-        if (ref && ref.split("/").slice(-2).join("/") !== "Patient/" + id) return false;
-        return type !== "Observation" || (row.status !== "cancelled" && codes.some(code => matches(row, code)));
+    // A changed patient, issuer or sign-out ends the entire page instance.
+    function endSession() {
+      if (ended) return;
+      ended=true;
+      for (const collection of [records,states,reviews,reports,keys,conditions,purposeFields,visit.flags,visit.selected]) collection.clear();
+      extras.length=concerns.length=prescriptions.length=0;
+      for (const obj of [visit,pass,draft,concernDraft,extraDraft]) for (const key of Object.keys(obj)) delete obj[key];
+      editing=currentReview=null;
+      document.body.replaceChildren();
+      sessionStorage.clear();
+      location.replace("./");
+    }
+    function contextOK() {
+      if (!authorized || ended) return false;
+      if (authorized.patient.id!==patientId || authorized.state?.serverUrl!==server) {
+        endSession();return false;
+      }
+      return true;
+    }
+    window.addEventListener("pageshow",event=>{if (event.persisted) location.reload();});
+    window.addEventListener("pagehide",()=>{if (authorized) document.body.replaceChildren();});
+    window.addEventListener("focus",()=>{if (authorized) contextOK();});
+    function localReference(value) {
+      const ref=clean(value);
+      const base=server.replace(/\/$/,"")+"/";
+      return ref.startsWith(base)?ref.slice(base.length):ref;
+    }
+    function permitted(type) {
+      const granted=clean(authorized.state?.tokenResponse?.scope);
+      if (!granted) return true; // SDK and server still enforce access if the token omitted scope.
+      return granted.split(/\s+/).some(scope=>{
+        const match=scope.match(/^(patient|user)\/(\*|\w+)\.(read|\*|[cruds]+)$/);
+        if (!match || !["*",type].includes(match[2])) return false;
+        return ["read","*"].includes(match[3]) || match[3].includes(type==="Patient"?"r":"s");
       });
+    }
+
+    // Check each next link before asking the SMART client to fetch another page.
+    async function search(client,type) {
+      const query=new URLSearchParams({patient:patientId});
+      if (type==="Observation") query.set("code",codes.map(code=>"http://loinc.org|"+code).join(","));
+      const base=new URL(server.replace(/\/$/,"")+"/");
+      let next=new URL(type+"?"+query,base);
+      const seen=new Set(), rows=[];
+      while (next) {
+        if (!contextOK() || next.origin!==base.origin || !next.pathname.startsWith(base.pathname) ||
+            next.username || next.password || next.hash || seen.has(next.href)) throw new Error();
+        seen.add(next.href);
+        const bundle=await client.request(next.href,{pageLimit:1});
+        if (!contextOK() || bundle?.resourceType!=="Bundle" || bundle.type!=="searchset") throw new Error();
+        for (const item of list(bundle.entry)) {
+          const row=item?.resource;
+          if (row?.resourceType==="OperationOutcome") {
+            if (list(row.issue).some(i=>["error","fatal"].includes(i?.severity))) throw new Error();
+            continue;
+          }
+          if (item?.search?.mode==="include") continue;
+          if (row?.resourceType!==type) throw new Error();
+          const ref=localReference((type==="AllergyIntolerance"?row.patient:row.subject)?.reference);
+          if (ref.replace(/\/_history\/[^/]+$/,"")!=="Patient/"+patientId) throw new Error();
+          if (!included(row)) continue;
+          if (type==="Observation" && (row.status==="cancelled" || !codes.some(c=>matches(row,c)))) continue;
+          rows.push(row);
+        }
+        const link=list(bundle.link).find(l=>l?.relation==="next");
+        if (link && !clean(link.url)) throw new Error();
+        next=link?new URL(link.url,next):null;
+      }
+      return rows;
     }
 
     // Present allergy manifestations and clinical status, or condition names and status.
@@ -1232,6 +1868,7 @@
 
     // Each section owns its loading, error and retry state, including the profile.
     async function loadSection(client, type) {
+      states.set(type,"loading");
       if (type === "MedicationRequest") {
         medState="loading";
         refresh();
@@ -1244,12 +1881,19 @@
 
       if (type === "Condition") updateConditions("loading");
       try {
+        if (!contextOK() || !permitted(type)) throw new Error();
         if (type === "Patient") {
-          showProfile(await client.patient.read());
+          const patient=await client.patient.read();
+          if (!contextOK() || patient?.id!==patientId || patient.resourceType!=="Patient") throw new Error();
+          records.set(type,patient);
+          states.set(type,"ready");
+          showProfile(patient);
           message.replaceChildren();
           return;
         }
         const rows = await search(client, type);
+        records.set(type,rows);
+        states.set(type,"ready");
         message.replaceChildren();
         if (type === "MedicationRequest") {
           prescriptions = rows;
@@ -1269,206 +1913,36 @@
         }
       } catch {
 
+        if (ended) return;
+        states.set(type,"failed");
         if (type === "Condition") updateConditions("failed");
         const retry = node("button", "Try again");
         retry.setAttribute("aria-label", "Try again to load " + sections[type]);
         retry.onclick = () => loadSection(client, type);
-        message.replaceChildren(node("p", "We couldn’t load " + sections[type] + "."), retry);
+        message.replaceChildren(node("p", permitted(type)?"We couldn’t load " + sections[type] + ".":"Access to "+sections[type]+" was not granted. Sign in again to check permissions."), retry);
         if (type === "MedicationRequest") { medState="failed"; refresh(); }
-      }
-    }
-
-    // Read a fresh snapshot only after the patient chooses to share.
-    // Stop before uploading if any requested section is unavailable.
-    async function shareSnapshot(client) {
-      const button=byId("share"), status=byId("share-status");
-      button.disabled=true;
-      status.textContent="Preparing your sandbox summary…";
-      try {
-        const [patient,problems,allergies,medications,immunizations,results]=await Promise.all([
-          client.patient.read(), ...["Condition","AllergyIntolerance","MedicationRequest","Immunization","Observation"].map(type=>search(client,type))
-        ]);
-        if (patient.id !== client.patient.id) throw new Error();
-        await createHealthLink({patient,problems,allergies,medications,immunizations,results});
-        button.hidden=true;
-      } catch {
-        status.textContent="We couldn’t create your health link. Check your connection and sandbox permissions, then try again.";
-        button.textContent="Try again";
       } finally {
-        button.disabled=false;
+        if (!ended && !container.hidden) {
+          const page=location.hash.slice(1);
+          if (["visit","pass"].includes(page) || type==="MedicationRequest") {
+            reports.delete("visit");reports.delete("medpass");
+            renderCare(page);
+          }
+        }
       }
     }
 
-    byId("copy-link").onclick=async () => {
-      const box=byId("share-link");
-      try {
-        await navigator.clipboard.writeText(box.value);
-        byId("share-status").textContent="Link copied. Share it only with someone you trust.";
-      } catch {
-        box.focus();
-        box.select();
-        byId("share-status").textContent="Use your device’s Copy command to copy the selected link.";
-      }
-    };
-
-    // Restore the original QR renderer only when needed. Never send the link to a QR service.
-    async function loadQr() {
-      if (window.QRCode) return;
-      await new Promise((resolve,reject)=>{
-        const script=document.createElement("script");
-        script.src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
-        script.crossOrigin="anonymous";
-        script.referrerPolicy="no-referrer";
-        script.integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU";
-        script.onload=resolve;
-        script.onerror=reject;
-        document.head.append(script);
-      });
-    }
-
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST", referrerPolicy:"no-referrer", credentials:"omit", redirect:"error",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      if (!/^[A-Za-z0-9_-]+$/.test(shl.id || "") || !shl.managementToken) throw new Error();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST", referrerPolicy:"no-referrer", credentials:"omit", redirect:"error",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      byId("shared").hidden=false;
-      byId("open-link").href=viewer;
-      status.textContent="Your link is ready to copy.";
-      try {
-        await loadQr();
-        drawQr(viewer);
-        byId("qr").hidden=false;
-        status.textContent="Scan this code or copy the link.";
-      } catch {
-        status.textContent="QR code unavailable. You can still copy the link.";
-      }
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      // Resolve references inside the snapshot without mutating the app’s patient data.
-      const links = new Map(entries.map(e => [e.resource.resourceType + "/" + e.resource.id,e.fullUrl]));
-      for (const item of entries) {
-        item.resource=JSON.parse(JSON.stringify(item.resource,(key,value)=>{
-          if (key !== "reference" || typeof value !== "string") return value;
-          return links.get(value) || value;
-        }));
-      }
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: entries[0].fullUrl },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "ClearScript" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      return { fullUrl: "urn:uuid:" + crypto.randomUUID(), resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
-      }
-      return section;
-    }
-
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    // Restore SMART authorization before starting independent patient-scoped reads.
     async function start() {
       const params = new URLSearchParams(location.search);
       let client;
       try {
         client = await FHIR.oauth2.ready();
-        if (!client.patient.id) throw new Error();
-        byId("share").onclick=()=>shareSnapshot(client);
+        if (!/^[A-Za-z0-9.-]{1,64}$/.test(client.patient.id || "") || !client.state?.serverUrl) throw new Error();
+        authorized=client;
+        patientId=client.patient.id;
+        server=client.state.serverUrl;
+        document.querySelector(".account-links").hidden=false;
+        setInterval(contextOK,1500);
         byId("lookup").hidden = byId("home-content").hidden = false;
         byId("greeting").textContent = "Hello!";
         byId("loading").textContent = "";
@@ -1487,8 +1961,7 @@
     // Clear the current browser session and return to the signed-out page.
     byId("sign-out").onclick = function signOut(event) {
       event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
+      endSession();
     };
     window.addEventListener("DOMContentLoaded", start);
   </script>
