@@ -92,7 +92,7 @@ The information displayed depends on the selected synthetic patient's available 
 
 ---
 
-## Requirement 1: Working Application and Clear Purpose
+## Working Application and Clear Purpose
 
 ### Application Purpose
 
@@ -152,7 +152,7 @@ These enhancements extend the starter application into a patient-centered medica
 
 ---
 
-## Requirement 2: FHIR Data Retrieval and Use
+## FHIR Data Retrieval and Use
 
 ### FHIR Sandbox
 
@@ -294,7 +294,7 @@ Using standardized clinical terminology allows the application to identify speci
 
 ---
 
-## Requirement 3: SMART on FHIR Workflow and Settings
+## SMART on FHIR Workflow and Settings
 
 ClearScript implements the SMART on FHIR OAuth 2.0 authorization-code workflow using the FHIR Client JavaScript library.
 
@@ -468,7 +468,7 @@ The SMART JavaScript library automatically includes the access token in subseque
 
 ---
 
-## Requirement 4: Accurate and Understandable Information
+## Accurate and Understandable Information
 
 ### Patient-Centered Information Presentation
 
@@ -539,7 +539,7 @@ This allows users to attempt retrieval again without interpreting an unsuccessfu
 
 ---
 
-## Requirement 5: Responsible Development
+## Responsible Development
 
 ### Synthetic Patient Data
 
@@ -603,7 +603,7 @@ Passwords, access tokens, authorization codes, client secrets, active sharing li
 
 ---
 
-## Requirement 6: Kill the Clipboard — MedPass
+## Kill the Clipboard — MedPass
 
 ### Feature Overview
 
